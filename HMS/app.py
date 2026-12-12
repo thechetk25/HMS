@@ -82,7 +82,7 @@ with patients_tab:
                         "phone": phone.strip(),
                         "address": {"area": area, "city": "Mysuru", "state": "Karnataka"},
                         "bloodGroup": blood_group,
-                        "pincode":pinCode
+                        "pincode":pincode
                     })
                     st.success(f"Patient added with ID {patient_id}. Refresh the page to see the updated list.")
 
