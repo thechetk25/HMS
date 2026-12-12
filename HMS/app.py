@@ -28,8 +28,12 @@ def connect_db():
 
 try:
     db = connect_db()
-except Exception as error:
-    st.error(f"Could not connect to MongoDB at 127.0.0.1:27017. Start MongoDB and reload the app. Details: {error}")
+except Exception:
+    st.error(
+        "MongoDB connection failed. For a local run, start MongoDB on this computer. "
+        "For Streamlit Cloud, add an Atlas connection string as the MONGODB_URI secret "
+        "in the app settings, then reboot the app."
+    )
     st.stop()
 
 
