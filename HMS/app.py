@@ -67,7 +67,7 @@ with patients_tab:
                 "Jayalakshmipuram", "Nazarbad", "Bogadi", "VV Mohalla", "Bannimantap","NR Mohalla","RS Naidu Nagar","Dattagalli","Satagalli"
             ])
             blood_group = st.selectbox("Blood group", ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"])
-            pincode=st.text_input("Ex:570019")
+            pincode=st.text_input("Pincode")
             submitted = st.form_submit_button("Add patient")
             if submitted:
                 if not name.strip() or not phone.strip():
@@ -82,7 +82,7 @@ with patients_tab:
                         "phone": phone.strip(),
                         "address": {"area": area, "city": "Mysuru", "state": "Karnataka"},
                         "bloodGroup": blood_group,
-                        "pincode":pincode
+                        "pincode":pinCode
                     })
                     st.success(f"Patient added with ID {patient_id}. Refresh the page to see the updated list.")
 
