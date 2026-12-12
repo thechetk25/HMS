@@ -1,11 +1,12 @@
 """Demonstrate filtering, sorting, and aggregation with PyMongo."""
 
+import os
 from pprint import pprint
 
 from pymongo import MongoClient
 
 
-client = MongoClient("mongodb://127.0.0.1:27017/", serverSelectionTimeoutMS=5000)
+client = MongoClient(os.getenv("MONGODB_URI", "mongodb://127.0.0.1:27017/"), serverSelectionTimeoutMS=5000)
 db = client["HMS"]
 
 try:
