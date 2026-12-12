@@ -1,11 +1,19 @@
 """Insert 20 fictional sample documents into each HMS collection."""
 
 from datetime import date, timedelta
+from getpass import getpass
+import os
 
 from pymongo import MongoClient
 
 
-client = MongoClient("mongodb://127.0.0.1:27017/", serverSelectionTimeoutMS=5000)
+mongo_uri = os.getenv("MONGODB_URI")
+if not mongo_uri:
+    mongo_uri = getpass("Atlas URI (input hidden; press Enter for local MongoDB): ").strip()
+if not mongo_uri:
+    mongo_uri = "mongodb://127.0.0.1:27017/"
+
+client = MongoClient(mongo_uri, serverSelectionTimeoutMS=10000)
 db = client["HMS"]
 
 first_names = [
