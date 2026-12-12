@@ -1,6 +1,7 @@
 """Simple Streamlit interface for the Mysuru Hospital Management System."""
 
 from datetime import date
+import os
 from uuid import uuid4
 
 import pandas as pd
@@ -15,7 +16,12 @@ st.caption("Academic demo using Python, Streamlit, and MongoDB. All sample recor
 
 @st.cache_resource
 def connect_db():
-    client = MongoClient("mongodb://127.0.0.1:27017/", serverSelectionTimeoutMS=5000)
+    # Streamlit Cloud can use an MONGODB_URI secret. Local runs default to MongoDB on this PC.
+    try:
+        mongo_uri = st.secrets["MONGODB_URI"]
+    except Exception:
+        mongo_uri = os.getenv("MONGODB_URI", "mongodb://127.0.0.1:27017/")
+    client = MongoClient(mongo_uri, serverSelectionTimeoutMS=5000)
     client.admin.command("ping")
     return client["HMS"]
 
