@@ -72,6 +72,14 @@ def create_account(users, doctors, role):
     print(f"Created {role} login: {username}")
 
 
+def ask_to_set_up(role):
+    answer = input(f"Set up a {role} login now? [y/N]: ").strip().lower()
+    if answer in {"y", "yes"}:
+        return True
+    print(f"Skipped {role} setup; continuing to the next role.")
+    return False
+
+
 def main():
     client = MongoClient(read_connection_uri(), serverSelectionTimeoutMS=8000)
     try:
@@ -79,8 +87,9 @@ def main():
         db = client["HMS"]
         users = db["staff_users"]
         users.create_index("username", unique=True)
-        create_account(users, db["doctors"], "reception")
-        create_account(users, db["doctors"], "doctor")
+        for role in ("reception", "doctor", "pharmacy"):
+            if ask_to_set_up(role):
+                create_account(users, db["doctors"], role)
         print("\nStaff account setup finished. Passwords are stored as PBKDF2 hashes.")
     except Exception as error:
         print("Could not set up staff accounts:", error)

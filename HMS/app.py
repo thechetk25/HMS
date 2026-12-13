@@ -1,6 +1,6 @@
 """Kanti Hospital staff portal: Streamlit + MongoDB."""
 
-from datetime import date
+from datetime import date, datetime, timezone
 import hashlib
 import hmac
 import os
@@ -54,6 +54,10 @@ st.markdown(
     div[data-baseweb="textarea"] > div {{ background: #111820; border-color: #344450; }}
     [data-testid="stDataFrame"] {{ border: 1px solid rgba(0,123,167,.38); border-radius: 12px; overflow: hidden; }}
     .login-card {{ background: #111820; border: 1px solid rgba(0,123,167,.45); border-radius: 16px; padding: 1rem; }}
+    .welcome-panel {{ background: linear-gradient(135deg, #101820, #07151d); border: 1px solid rgba(0,123,167,.42); border-radius: 18px; padding: 1.5rem; min-height: 210px; }}
+    .welcome-panel h2 {{ color: var(--soft-white); margin: .2rem 0 .65rem; }}
+    .welcome-accent {{ color: var(--neon-rose); font-weight: 800; }}
+    .service-tile {{ background: #111820; border: 1px solid rgba(0,123,167,.38); border-radius: 14px; padding: 1rem; min-height: 112px; }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -90,7 +94,7 @@ def show_brand():
         <div class="kanti-banner">
             <div class="kanti-kicker"><span class="kanti-cross">✚</span>Care with confidence</div>
             <div class="kanti-title">Kanti Hospital</div>
-            <div class="kanti-address">Kanti Nagar, Bannimantap, Mysuru, Karnataka</div>
+            <div class="kanti-address">Kanti Nagar, Bannimantap, Mysuru, Karnataka · 570015</div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -126,6 +130,20 @@ def attempt_login(username, password, role):
 def show_collection(collection_name, query=None, limit=250):
     rows = list(db[collection_name].find(query or {}, {"_id": 0}).limit(limit))
     if rows:
+        if collection_name == "patients":
+            # Normalize older duplicate pincode fields for display. New patient documents
+            # store the pincode once, under address.pinCode.
+            for row in rows:
+                address = dict(row.get("address") or {})
+                legacy_lower_pin = row.pop("pincode", None)
+                legacy_camel_pin = row.pop("pinCode", None)
+                legacy_pin = legacy_lower_pin or legacy_camel_pin
+                lower_pin = address.pop("pincode", None)
+                if not address.get("pinCode"):
+                    pin = lower_pin or legacy_pin
+                    if pin:
+                        address["pinCode"] = pin
+                row["address"] = address
         st.dataframe(pd.json_normalize(rows), use_container_width=True, hide_index=True)
     else:
         st.info("No records found.")
@@ -141,9 +159,66 @@ show_brand()
 st.caption("Hospital Management System · Fictional academic demonstration data")
 
 if "staff_user" not in st.session_state:
+    hero_copy, hero_photo = st.columns([1.15, 0.85], vertical_alignment="center")
+    with hero_copy:
+        st.markdown(
+            """
+            <div class="welcome-panel">
+                <div class="section-eyebrow">Welcome to Mysuru</div>
+                <h2>Care, coordinated.</h2>
+                <p>A connected hospital workspace for appointments, clinical visits, and pharmacy handoff.</p>
+                <span class="welcome-accent">Patient-first care · One team · Clear follow-through</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with hero_photo:
+        st.image(
+            "https://commons.wikimedia.org/wiki/Special:FilePath/Hospital_building_A.jpg?width=1200",
+            caption="Illustrative hospital photo — not an actual Kanti Hospital building",
+            use_container_width=True,
+        )
+
+    service_details = {
+        "Outpatient care": "Appointments connect patients with the right doctor and specialty.",
+        "Diagnostics": "Care teams can coordinate follow-up visits and review plans.",
+        "Hospital pharmacy": "Pharmacy staff can review prescriptions and record dispensing status.",
+        "Patient support": "Reception keeps registration and appointment information organized.",
+    }
+    service_col, service_text = st.columns([1, 2])
+    with service_col:
+        selected_service = st.selectbox("Explore a service", list(service_details))
+    with service_text:
+        st.info(service_details[selected_service], icon="✦")
+
+    st.markdown("#### A welcoming place to coordinate care")
+    image_cols = st.columns(3)
+    gallery = [
+        (
+            "https://commons.wikimedia.org/wiki/Special:FilePath/Hospital_hallway_in_Lagos.jpg?width=900",
+            "Care spaces",
+            "https://commons.wikimedia.org/wiki/File:Hospital_hallway_in_Lagos.jpg",
+        ),
+        (
+            "https://commons.wikimedia.org/wiki/Special:FilePath/Hospital_equipment.jpg?width=900",
+            "Clinical equipment",
+            "https://commons.wikimedia.org/wiki/File:Hospital_equipment.jpg",
+        ),
+        (
+            "https://commons.wikimedia.org/wiki/Special:FilePath/Hospital_entrance.jpg?width=900",
+            "Hospital entrance",
+            "https://commons.wikimedia.org/wiki/File:Hospital_entrance.jpg",
+        ),
+    ]
+    for column, (image_url, image_title, source_url) in zip(image_cols, gallery):
+        with column:
+            st.image(image_url, caption=f"{image_title} · illustrative CC0 photo", use_container_width=True)
+            st.markdown(f"[Photo source and license]({source_url})")
+    st.caption("These stock photos are illustrative and do not depict Kanti Hospital.")
+
     st.markdown("### Secure staff sign-in")
     st.caption("Choose your staff portal and sign in with the account created for you.")
-    doctor_tab, reception_tab = st.tabs(["Doctor Login", "Reception Login"])
+    doctor_tab, reception_tab, pharmacy_tab = st.tabs(["Doctor Login", "Reception Login", "Pharmacy Login"])
 
     with doctor_tab:
         with st.form("doctor_login_form"):
@@ -160,16 +235,24 @@ if "staff_user" not in st.session_state:
             reception_submit = st.form_submit_button("Sign in at reception", use_container_width=True)
             if reception_submit:
                 attempt_login(reception_username, reception_password, "reception")
+
+    with pharmacy_tab:
+        with st.form("pharmacy_login_form"):
+            pharmacy_username = st.text_input("Pharmacy username", key="pharmacy_username")
+            pharmacy_password = st.text_input("Password", type="password", key="pharmacy_password")
+            pharmacy_submit = st.form_submit_button("Sign in to pharmacy", use_container_width=True)
+            if pharmacy_submit:
+                attempt_login(pharmacy_username, pharmacy_password, "pharmacy")
     st.stop()
 
 
 staff = st.session_state.staff_user
 with st.sidebar:
     st.markdown("## Kanti Hospital")
-    st.caption("Kanti Nagar · Bannimantap · Mysuru")
+    st.caption("Kanti Nagar · Bannimantap · Mysuru 570015")
     st.divider()
     st.write(f"Signed in as **{staff['username']}**")
-    st.caption("Doctor" if staff["role"] == "doctor" else "Reception")
+    st.caption({"doctor": "Doctor", "reception": "Reception", "pharmacy": "Pharmacy"}.get(staff["role"], "Staff"))
     if st.button("Log out", use_container_width=True):
         del st.session_state.staff_user
         st.rerun()
@@ -347,6 +430,8 @@ elif staff["role"] == "doctor":
                                 "appointmentId": selected["appointmentId"],
                                 "patientId": selected["patientId"],
                                 "doctorId": doctor_id,
+                                "status": "Pending",
+                                "createdAt": datetime.now(timezone.utc).isoformat(),
                                 "medicines": [{
                                     "name": medicine_name.strip(),
                                     "dosage": dosage.strip(),
@@ -357,6 +442,69 @@ elif staff["role"] == "doctor":
                             })
                             st.success(f"Prescription saved: {prescription_id}")
                             st.rerun()
+
+elif staff["role"] == "pharmacy":
+    page_header("Pharmacy portal", "Prescription queue", "Review doctors' prescriptions and record dispensing updates.")
+    pending_query = {"$or": [{"status": "Pending"}, {"status": {"$exists": False}}]}
+    metric1, metric2, metric3 = st.columns(3)
+    metric1.metric("Pending", db.prescriptions.count_documents(pending_query))
+    metric2.metric("Dispensed", db.prescriptions.count_documents({"status": "Dispensed"}))
+    metric3.metric("Unavailable", db.prescriptions.count_documents({"status": "Unavailable"}))
+
+    filter_status = st.selectbox("Filter prescriptions", ["All", "Pending", "Dispensed", "Partially dispensed", "Unavailable"])
+    if filter_status == "Pending":
+        prescription_query = pending_query
+    elif filter_status == "All":
+        prescription_query = {}
+    else:
+        prescription_query = {"status": filter_status}
+
+    prescriptions = list(db.prescriptions.find(prescription_query, {"_id": 0}).sort("createdAt", -1).limit(500))
+    if prescriptions:
+        patient_names = {
+            patient["patientId"]: patient.get("name", "")
+            for patient in db.patients.find(
+                {"patientId": {"$in": list({p.get("patientId") for p in prescriptions if p.get("patientId")})}},
+                {"_id": 0, "patientId": 1, "name": 1},
+            )
+        }
+        for prescription in prescriptions:
+            prescription["patientName"] = patient_names.get(prescription.get("patientId"), "")
+            prescription.setdefault("status", "Pending")
+        st.dataframe(pd.json_normalize(prescriptions), use_container_width=True, hide_index=True)
+    else:
+        st.info("No prescriptions match this filter.")
+
+    prescription_ids = [p["prescriptionId"] for p in prescriptions if p.get("prescriptionId")]
+    if prescription_ids:
+        st.markdown("#### Update dispensing status")
+        prescription_labels = {
+            f"{p['prescriptionId']} · {patient_names.get(p.get('patientId'), p.get('patientId', ''))}": p
+            for p in prescriptions if p.get("prescriptionId")
+        }
+        with st.form("pharmacy_update_form"):
+            selected_label = st.selectbox("Prescription", list(prescription_labels))
+            dispensing_status = st.selectbox(
+                "Dispensing status", ["Pending", "Dispensed", "Partially dispensed", "Unavailable"]
+            )
+            pharmacy_note = st.text_area("Pharmacy note", placeholder="Optional note for the care team")
+            updated = st.form_submit_button("Save pharmacy update")
+            if updated:
+                selected = prescription_labels[selected_label]
+                update_fields = {
+                    "status": dispensing_status,
+                    "pharmacyNote": pharmacy_note.strip(),
+                    "pharmacyUpdatedBy": staff["username"],
+                    "pharmacyUpdatedAt": datetime.now(timezone.utc).isoformat(),
+                }
+                if dispensing_status == "Dispensed":
+                    update_fields["dispensedAt"] = datetime.now(timezone.utc).isoformat()
+                db.prescriptions.update_one(
+                    {"prescriptionId": selected["prescriptionId"]},
+                    {"$set": update_fields},
+                )
+                st.success("Prescription dispensing status updated.")
+                st.rerun()
 
 else:
     st.error("This staff account has an unsupported role. Contact the system maintainer.")
