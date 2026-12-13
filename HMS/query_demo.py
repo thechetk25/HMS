@@ -47,3 +47,4 @@ except Exception as error:
     print("Query demo could not complete:", error)
 finally:
     client.close()
+

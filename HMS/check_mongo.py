@@ -1,6 +1,8 @@
+import os
+
 from pymongo import MongoClient
 
-client = MongoClient("mongodb://127.0.0.1:27017/", serverSelectionTimeoutMS=5000)
+client = MongoClient(os.getenv("MONGODB_URI", "mongodb://127.0.0.1:27017/"), serverSelectionTimeoutMS=5000)
 
 try:
     client.admin.command("ping")
@@ -10,3 +12,4 @@ except Exception as error:
     print("MongoDB connection failed:", error)
 finally:
     client.close()
+

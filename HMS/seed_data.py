@@ -99,3 +99,4 @@ except Exception as error:
     print("Could not seed MongoDB:", error)
 finally:
     client.close()
+

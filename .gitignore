@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+HMS/.env
+HMS/.env.*
+HMS/.streamlit/secrets.toml
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

@@ -64,10 +64,11 @@ with patients_tab:
             phone = st.text_input("Phone number")
             area = st.selectbox("Mysuru area", [
                 "Vijayanagar", "Hebbal", "Kuvempunagar", "Saraswathipuram", "Gokulam",
-                "Jayalakshmipuram", "Nazarbad", "Bogadi", "VV Mohalla", "Bannimantap","NR Mohalla","RS Naidu Nagar","Dattagalli","Satagalli"
+                "Jayalakshmipuram", "Nazarbad", "Bogadi", "VV Mohalla", "Bannimantap",
+                "NR Mohalla", "RS Naidu Nagar", "Dattagalli", "Satagalli",
             ])
             blood_group = st.selectbox("Blood group", ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"])
-            pincode=st.text_input("Pincode")
+            pin_code = st.text_input("Pincode", max_chars=6)
             submitted = st.form_submit_button("Add patient")
             if submitted:
                 if not name.strip() or not phone.strip():
@@ -80,9 +81,13 @@ with patients_tab:
                         "age": int(age),
                         "gender": gender,
                         "phone": phone.strip(),
-                        "address": {"area": area, "city": "Mysuru", "state": "Karnataka","pincode":pinCode},
+                        "address": {
+                            "area": area,
+                            "city": "Mysuru",
+                            "state": "Karnataka",
+                            "pinCode": pin_code.strip(),
+                        },
                         "bloodGroup": blood_group,
-                        
                     })
                     st.success(f"Patient added with ID {patient_id}. Refresh the page to see the updated list.")
 
@@ -140,3 +145,4 @@ with appointments_tab:
 with prescriptions_tab:
     st.subheader("Prescriptions")
     show_collection("prescriptions")
+

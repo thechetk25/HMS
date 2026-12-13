@@ -1,9 +1,11 @@
 """Demonstrate Create, Read, Update, and Delete with PyMongo."""
 
+import os
+
 from pymongo import MongoClient
 
 
-client = MongoClient("mongodb://127.0.0.1:27017/", serverSelectionTimeoutMS=5000)
+client = MongoClient(os.getenv("MONGODB_URI", "mongodb://127.0.0.1:27017/"), serverSelectionTimeoutMS=5000)
 patients = client["HMS"]["patients"]
 demo_id = "PAT_DEMO_CRUD"
 
@@ -49,3 +51,4 @@ except Exception as error:
     print("CRUD demo could not complete:", error)
 finally:
     client.close()
+
