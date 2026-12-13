@@ -6,11 +6,11 @@ The app source is in `HMS/`; the Streamlit entrypoint is `HMS/app.py`.
 
 ## Staff roles
 
-- **Reception:** register patients, book appointments, update appointment status, and browse doctors.
-- **Doctor:** view assigned appointments and patients, update visit status, create prescriptions, and see pharmacy updates.
-- **Pharmacy:** review prescriptions and update dispensing status and notes.
+- Reception manages patient registration and appointments.
+- Doctors see their assigned appointments and patients, write prescriptions, and see pharmacy status updates.
+- Pharmacy views prescriptions and updates dispensing status and notes.
 
-Run `python setup_staff.py` from the `HMS/` folder. It asks separately whether to set up Reception, Doctor, and Pharmacy accounts; answering `n` skips that role and continues. Passwords are entered hidden and stored as salted PBKDF2 hashes. No demo credentials are hard-coded.
+Use `python setup_staff.py` from the `HMS/` folder to create accounts. The script asks separately whether to set up Reception, Doctor, and Pharmacy; answering `n` skips that role and continues. Passwords are entered hidden and stored as salted PBKDF2 hashes.
 
 ## Run locally
 
@@ -18,9 +18,7 @@ Run `python setup_staff.py` from the `HMS/` folder. It asks separately whether t
 2. Install dependencies: `python -m pip install -r requirements.txt`.
 3. Start MongoDB locally or provide your Atlas URI when prompted.
 4. Seed fictional records: `python seed_data.py`.
-5. Create whichever staff accounts you need: `python setup_staff.py`.
+5. Create the staff accounts you need: `python setup_staff.py`.
 6. Run the app: `python -m streamlit run app.py`.
 
-The app uses the `HMS` database with `patients`, `doctors`, `appointments`, `prescriptions`, and `staff_users` collections. For Streamlit Cloud, set `MONGODB_URI` in app Secrets. Never commit MongoDB credentials or `.streamlit/secrets.toml`.
-
-The welcome page uses illustrative CC0 Wikimedia Commons photos; they are not actual photos of Kanti Hospital.
+For Streamlit Cloud, set `MONGODB_URI` in app Secrets. Never commit database credentials or `.streamlit/secrets.toml`. The welcome page is text-based and contains no hospital photos.

@@ -159,7 +159,7 @@ show_brand()
 st.caption("Hospital Management System · Fictional academic demonstration data")
 
 if "staff_user" not in st.session_state:
-    hero_copy, hero_photo = st.columns([1.15, 0.85], vertical_alignment="center")
+    hero_copy, quick_access = st.columns([1.15, 0.85], vertical_alignment="center")
     with hero_copy:
         st.markdown(
             """
@@ -172,11 +172,17 @@ if "staff_user" not in st.session_state:
             """,
             unsafe_allow_html=True,
         )
-    with hero_photo:
-        st.image(
-            "https://commons.wikimedia.org/wiki/Special:FilePath/Hospital_building_A.jpg?width=1200",
-            caption="Illustrative hospital photo — not an actual Kanti Hospital building",
-            use_container_width=True,
+    with quick_access:
+        st.markdown(
+            """
+            <div class="welcome-panel">
+                <div class="section-eyebrow">Staff workspace</div>
+                <h2>One team, three portals.</h2>
+                <p>Choose a secure sign-in below for Doctor, Reception, or Pharmacy.</p>
+                <span class="welcome-accent">Appointments · Prescriptions · Dispensing</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
 
     service_details = {
@@ -189,32 +195,7 @@ if "staff_user" not in st.session_state:
     with service_col:
         selected_service = st.selectbox("Explore a service", list(service_details))
     with service_text:
-        st.info(service_details[selected_service], icon="✦")
-
-    st.markdown("#### A welcoming place to coordinate care")
-    image_cols = st.columns(3)
-    gallery = [
-        (
-            "https://commons.wikimedia.org/wiki/Special:FilePath/Hospital_hallway_in_Lagos.jpg?width=900",
-            "Care spaces",
-            "https://commons.wikimedia.org/wiki/File:Hospital_hallway_in_Lagos.jpg",
-        ),
-        (
-            "https://commons.wikimedia.org/wiki/Special:FilePath/Hospital_equipment.jpg?width=900",
-            "Clinical equipment",
-            "https://commons.wikimedia.org/wiki/File:Hospital_equipment.jpg",
-        ),
-        (
-            "https://commons.wikimedia.org/wiki/Special:FilePath/Hospital_entrance.jpg?width=900",
-            "Hospital entrance",
-            "https://commons.wikimedia.org/wiki/File:Hospital_entrance.jpg",
-        ),
-    ]
-    for column, (image_url, image_title, source_url) in zip(image_cols, gallery):
-        with column:
-            st.image(image_url, caption=f"{image_title} · illustrative CC0 photo", use_container_width=True)
-            st.markdown(f"[Photo source and license]({source_url})")
-    st.caption("These stock photos are illustrative and do not depict Kanti Hospital.")
+        st.info(service_details[selected_service])
 
     st.markdown("### Secure staff sign-in")
     st.caption("Choose your staff portal and sign in with the account created for you.")
