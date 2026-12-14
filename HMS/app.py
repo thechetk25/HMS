@@ -53,6 +53,12 @@ st.markdown(
     div[data-baseweb="input"] > div, div[data-baseweb="select"] > div,
     div[data-baseweb="textarea"] > div {{ background: #111820; border-color: #344450; }}
     [data-testid="stDataFrame"] {{ border: 1px solid rgba(0,123,167,.38); border-radius: 12px; overflow: hidden; }}
+    [data-testid="stImage"] {{
+        display: flex; justify-content: center; align-items: center;
+        background: #FFFFFF; border: 1px solid rgba(0,123,167,.4);
+        border-radius: 14px; padding: .5rem; box-shadow: 0 8px 24px rgba(0,0,0,.24);
+    }}
+    [data-testid="stImage"] img {{ object-fit: contain; }}
     .login-card {{ background: #111820; border: 1px solid rgba(0,123,167,.45); border-radius: 16px; padding: 1rem; }}
     .welcome-panel {{ background: linear-gradient(135deg, #101820, #07151d); border: 1px solid rgba(0,123,167,.42); border-radius: 18px; padding: 1.5rem; min-height: 210px; }}
     .welcome-panel h2 {{ color: var(--soft-white); margin: .2rem 0 .65rem; }}
@@ -89,16 +95,16 @@ except Exception:
 
 
 def show_brand():
-    logo_col, details_col = st.columns([0.12, 0.88], vertical_alignment="center")
+    logo_col, details_col = st.columns([0.16, 0.84], vertical_alignment="center")
     with logo_col:
         logo_path = os.path.join(os.path.dirname(__file__), "assets", "kanti-hospital-mark.png")
-        st.image(logo_path, width=86, caption=None)
+        st.image(logo_path, width=110, caption=None)
     with details_col:
         st.markdown(
             """
             <div class="kanti-banner">
-                <div class="kanti-kicker"><span class="kanti-cross">✚</span>Care with confidence</div>
-                <div class="kanti-title">Kanti Hospital</div>
+                <div class="kanti-kicker">Mysuru · Karnataka</div>
+                <div class="kanti-title">Care with confidence</div>
                 <div class="kanti-address">Kanti Nagar, Bannimantap, Mysuru, Karnataka · 570015</div>
             </div>
             """,
