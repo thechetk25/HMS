@@ -27,7 +27,7 @@ st.markdown(
     .stApp {{ background: var(--jet-black); color: var(--soft-white); }}
     [data-testid="stHeader"] {{ background: rgba(10,10,10,.9); }}
     [data-testid="stSidebar"] {{ background: #101419; border-right: 1px solid rgba(0,123,167,.35); }}
-    .block-container {{ max-width: 1450px; padding-top: 1.35rem; }}
+    .block-container {{ max-width: 1450px; padding-top: 3rem; }}
     .kanti-banner {{
         position: relative; overflow: hidden; padding: 1.65rem 1.9rem;
         border: 1px solid rgba(0,123,167,.65); border-radius: 22px;
@@ -36,6 +36,7 @@ st.markdown(
     }}
     .kanti-kicker {{ color: #63D2F2; font-size: .76rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; }}
     .kanti-title {{ color: var(--soft-white); font-size: clamp(2rem,4vw,3.1rem); font-weight: 850; letter-spacing: -.04em; margin: .3rem 0; }}
+    .kanti-tagline {{ color: var(--soft-white); font-size: 1.05rem; font-weight: 700; margin-top: .25rem; }}
     .kanti-address {{ color: var(--muted); font-size: .98rem; margin-top: .55rem; }}
     .kanti-cross {{ color: var(--neon-rose); font-size: 1.35rem; margin-right: .45rem; }}
     .section-eyebrow {{ color: #63D2F2; font-size: .75rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }}
@@ -104,7 +105,8 @@ def show_brand():
             """
             <div class="kanti-banner">
                 <div class="kanti-kicker">Mysuru · Karnataka</div>
-                <div class="kanti-title">Care with confidence</div>
+                <div class="kanti-title">Kanti Hospital</div>
+                <div class="kanti-tagline">Care with confidence</div>
                 <div class="kanti-address">Kanti Nagar, Bannimantap, Mysuru, Karnataka · 570015</div>
             </div>
             """,
