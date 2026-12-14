@@ -46,6 +46,9 @@ st.markdown(
         border-radius: 10px; font-weight: 700; transition: .18s ease;
     }}
     .stButton > button:hover, .stFormSubmitButton > button:hover {{ background: var(--neon-rose); border-color: var(--neon-rose); color: white; }}
+    [class*="st-key-explore_"] button {{ min-height: 68px; text-align: left; padding: .8rem 1rem; background: #111820; border: 1px solid rgba(99,210,242,.3); border-radius: 14px; }}
+    [class*="st-key-explore_"] button:hover {{ transform: translateY(-2px); background: rgba(0,123,167,.22); border-color: #63D2F2; }}
+    [class*="st-key-explore_"] button[data-testid="stBaseButton-primary"] {{ background: linear-gradient(120deg,#007BA7,#14566e); border-color: #FF2D95; box-shadow: inset 0 0 0 1px rgba(255,45,149,.22); }}
     [data-testid="stMetric"] {{ background: #111820; border: 1px solid rgba(0,123,167,.4); padding: 1rem; border-radius: 16px; }}
     [data-testid="stMetricLabel"] {{ color: var(--muted); }}
     [data-testid="stMetricValue"] {{ color: var(--soft-white); }}
@@ -199,19 +202,9 @@ def show_interactive_home():
             .orbit:before,.orbit:after { content:""; position:absolute; width:10px; height:10px; border-radius:50%; background:#ff2d95; box-shadow:0 0 20px #ff2d95; }
             .orbit:before { top:18px; left:27px; } .orbit:after { bottom:23px; right:22px; background:#63d2f2; box-shadow:0 0 20px #63d2f2; }
             .core { width:122px; height:122px; display:grid; place-items:center; border:1px solid rgba(99,210,242,.45); border-radius:34px; background:linear-gradient(145deg,rgba(0,123,167,.35),rgba(255,45,149,.18)); box-shadow:0 0 55px rgba(0,123,167,.2); font-size:53px; transform:rotate(-5deg); }
-            .services { margin-top:22px; padding-top:18px; border-top:1px solid rgba(255,255,255,.09); }
-            .service-head { display:flex; justify-content:space-between; align-items:end; gap:10px; margin-bottom:12px; }
-            .service-head strong { font-size:14px; } .service-head small { color:#83929d; font-size:11px; }
-            .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
-            .service { min-height:82px; padding:12px; text-align:left; color:#e8eef2; border:1px solid rgba(255,255,255,.09); border-radius:14px; background:rgba(255,255,255,.035); cursor:pointer; transition:transform .18s,border-color .18s,background .18s; }
-            .service:hover { transform:translateY(-3px); border-color:rgba(99,210,242,.5); background:rgba(0,123,167,.12); }
-            .service[aria-pressed="true"] { border-color:#ff2d95; background:linear-gradient(135deg,rgba(0,123,167,.2),rgba(255,45,149,.1)); box-shadow:inset 0 0 0 1px rgba(255,45,149,.18); }
-            .service .icon { display:block; margin-bottom:7px; font-size:18px; }
-            .service .name { font-size:12px; font-weight:750; }
-            .detail { min-height:39px; margin-top:11px; padding:10px 12px; border-left:2px solid #ff2d95; border-radius:0 10px 10px 0; color:#bdc8cf; background:rgba(255,255,255,.035); font-size:12px; line-height:1.5; }
             @keyframes pulse { 70% { box-shadow:0 0 0 7px rgba(57,215,176,0); } 100% { box-shadow:0 0 0 0 rgba(57,215,176,0); } }
             @keyframes spin { to { transform:rotate(360deg); } }
-            @media(max-width:700px) { .home{padding:18px}.hero{grid-template-columns:1fr;gap:2px}.visual{min-height:145px}.orbit{width:140px;height:140px}.core{width:96px;height:96px;font-size:42px}.cards{grid-template-columns:repeat(2,1fr)} }
+            @media(max-width:700px) { .home{padding:18px}.hero{grid-template-columns:1fr;gap:2px}.visual{min-height:145px}.orbit{width:140px;height:140px}.core{width:96px;height:96px;font-size:42px} }
             @media(prefers-reduced-motion:reduce) { *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important} }
           </style>
         </head>
@@ -222,24 +215,8 @@ def show_interactive_home():
               <div><h1>Care that stays <span>connected.</span></h1><p class="lead">A focused workspace for hospital teams to coordinate appointments, clinical visits, patient records, and pharmacy handoffs.</p><div class="hint">Choose a service below, then sign in to your staff portal.</div></div>
               <div class="visual" aria-hidden="true"><div class="orbit"></div><div class="core">✚</div></div>
             </section>
-            <section class="services" aria-label="Hospital services">
-              <div class="service-head"><strong>Explore the workspace</strong><small>Tap a card to learn more</small></div>
-              <div class="cards" role="group" aria-label="Service selector">
-                <button class="service" type="button" data-title="Appointments" data-copy="Reception can register patients, schedule visits, filter the daily calendar, and prevent conflicting doctor time slots." aria-pressed="true"><span class="icon">◷</span><span class="name">Appointments</span></button>
-                <button class="service" type="button" data-title="Clinical care" data-copy="Doctors review their own schedule and patient history, then record a clinical description with one or more medicines." aria-pressed="false"><span class="icon">✚</span><span class="name">Clinical care</span></button>
-                <button class="service" type="button" data-title="Pharmacy handoff" data-copy="Pharmacy staff review prescriptions and update dispensing progress for the care team." aria-pressed="false"><span class="icon">＋</span><span class="name">Pharmacy handoff</span></button>
-                <button class="service" type="button" data-title="Hospital reports" data-copy="Reception reports summarize appointments by day and status, busiest doctors, and pending prescriptions." aria-pressed="false"><span class="icon">▥</span><span class="name">Hospital reports</span></button>
-              </div>
-              <div class="detail" id="service-detail" aria-live="polite">Appointments — Reception can register patients, schedule visits, filter the daily calendar, and prevent conflicting doctor time slots.</div>
-            </section>
           </main>
           <script>
-            const buttons = [...document.querySelectorAll('.service')];
-            const detail = document.getElementById('service-detail');
-            buttons.forEach(button => button.addEventListener('click', () => {
-              buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
-              detail.textContent = `${button.dataset.title} — ${button.dataset.copy}`;
-            }));
             const clock = document.getElementById('clock');
             const updateClock = () => { clock.textContent = `Mysuru · ${new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date())} IST`; };
             updateClock(); setInterval(updateClock, 30000);
@@ -247,9 +224,29 @@ def show_interactive_home():
         </body>
         </html>
         """,
-        height=440,
+        height=300,
         scrolling=False,
     )
+    services = {
+        "appointments": ("◷  Appointments", "Reception can register patients, schedule visits, filter the calendar, and avoid conflicting doctor time slots."),
+        "clinical": ("✚  Clinical care", "Doctors see their own schedule and patient history, then write a clinical description with one or more medicines."),
+        "pharmacy": ("＋  Pharmacy handoff", "Pharmacy staff review prescriptions and update dispensing progress for the care team."),
+        "reports": ("▥  Hospital reports", "Reception reports summarize appointments by day and status, busiest doctors, and pending prescriptions."),
+    }
+    st.markdown("#### Explore the workspace")
+    service_columns = st.columns(4)
+    active_service = st.session_state.get("active_home_service", "appointments")
+    for (service_key, (label, description)), column in zip(services.items(), service_columns):
+        if column.button(
+            label,
+            key=f"explore_{service_key}",
+            type="primary" if active_service == service_key else "secondary",
+            use_container_width=True,
+        ):
+            st.session_state.active_home_service = service_key
+            st.rerun()
+    selected_description = services[st.session_state.get("active_home_service", "appointments")][1]
+    st.info(selected_description)
 
 
 def render_patient_history(patient_id, doctor_id=None):
