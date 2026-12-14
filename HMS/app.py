@@ -304,7 +304,7 @@ if staff["role"] == "reception":
                     patient_label = c1.selectbox("Patient", list(patient_labels))
                     doctor_label = c2.selectbox("Doctor", list(doctor_labels))
                     c3, c4 = st.columns(2)
-                    appointment_date = c3.date_input("Date", value=date.today())
+                    appointment_date = c3.date_input("Date", value=date.today(), min_value=date.today())
                     appointment_time = c4.time_input("Time")
                     reason = st.text_input("Reason for visit")
                     submitted = st.form_submit_button("Book appointment")
@@ -391,18 +391,41 @@ elif staff["role"] == "doctor":
                 for a in eligible_appointments
             }
             with st.expander("＋ Write a prescription"):
+                medicine_count = st.number_input(
+                    "Number of medicines",
+                    min_value=1,
+                    max_value=10,
+                    value=1,
+                    step=1,
+                    key=f"medicine_count_{doctor_id}",
+                )
                 with st.form("prescription_form", clear_on_submit=True):
                     appointment_label = st.selectbox("Appointment", list(appointment_labels))
-                    medicine_name = st.text_input("Medicine")
-                    c1, c2 = st.columns(2)
-                    dosage = c1.text_input("Dosage", placeholder="e.g. 1 tablet")
-                    frequency = c2.text_input("Frequency", placeholder="e.g. twice daily")
-                    duration_days = st.number_input("Duration in days", min_value=1, max_value=365, value=5)
+                    description = st.text_area("Clinical description / diagnosis", key=f"rx_description_{doctor_id}")
+                    medicines = []
+                    for medicine_index in range(int(medicine_count)):
+                        st.markdown(f"**Medicine {medicine_index + 1}**")
+                        c1, c2, c3, c4 = st.columns([1.4, 1, 1, 1])
+                        medicine_name = c1.text_input("Medicine", key=f"rx_name_{doctor_id}_{medicine_index}")
+                        dosage = c2.text_input("Dosage", placeholder="1 tablet", key=f"rx_dosage_{doctor_id}_{medicine_index}")
+                        frequency = c3.text_input("Frequency", placeholder="Twice daily", key=f"rx_frequency_{doctor_id}_{medicine_index}")
+                        duration_days = c4.number_input(
+                            "Days", min_value=1, max_value=365, value=5,
+                            key=f"rx_days_{doctor_id}_{medicine_index}",
+                        )
+                        medicines.append({
+                            "name": medicine_name.strip(),
+                            "dosage": dosage.strip(),
+                            "frequency": frequency.strip(),
+                            "durationDays": int(duration_days),
+                        })
                     notes = st.text_area("Instructions / notes")
                     submitted = st.form_submit_button("Save prescription")
                     if submitted:
-                        if not medicine_name.strip() or not dosage.strip() or not frequency.strip():
-                            st.error("Enter the medicine, dosage, and frequency.")
+                        if not description.strip():
+                            st.error("Write a clinical description or diagnosis before saving.")
+                        elif any(not medicine["name"] or not medicine["dosage"] or not medicine["frequency"] for medicine in medicines):
+                            st.error("Complete the medicine, dosage, and frequency for every medicine.")
                         else:
                             selected = appointment_labels[appointment_label]
                             prescription_id = f"RXU{uuid4().hex[:8].upper()}"
@@ -413,12 +436,8 @@ elif staff["role"] == "doctor":
                                 "doctorId": doctor_id,
                                 "status": "Pending",
                                 "createdAt": datetime.now(timezone.utc).isoformat(),
-                                "medicines": [{
-                                    "name": medicine_name.strip(),
-                                    "dosage": dosage.strip(),
-                                    "frequency": frequency.strip(),
-                                    "durationDays": int(duration_days),
-                                }],
+                                "description": description.strip(),
+                                "medicines": medicines,
                                 "notes": notes.strip(),
                             })
                             st.success(f"Prescription saved: {prescription_id}")

@@ -38,7 +38,7 @@ today = date.today()
 
 for i in range(20):
     patient_id = f"PAT{i + 1:04d}"
-    doctor_id = f"DOC{i + 1:04d}"
+    doctor_id = f"DOC{i % 10 + 1:04d}"
     appointment_id = f"APT{i + 1:04d}"
     prescription_id = f"RX{i + 1:04d}"
     patients.append({
@@ -49,13 +49,6 @@ for i in range(20):
         "phone": f"900000{1000 + i:04d}",
         "address": {"area": areas[i % len(areas)], "city": "Mysuru", "state": "Karnataka", "pinCode": f"570{1 + i:03d}"},
         "bloodGroup": ["A+", "B+", "O+", "AB+", "A-", "O-"][i % 6],
-    })
-    doctors.append({
-        "doctorId": doctor_id,
-        "name": f"Dr. {first_names[(i + 5) % len(first_names)]} {['Rao', 'Shetty', 'Kumar', 'Murthy'][i % 4]}",
-        "specialty": specialties[i % len(specialties)],
-        "phone": f"910000{1000 + i:04d}",
-        "availableDays": ["Monday", "Wednesday", "Friday"] if i % 2 == 0 else ["Tuesday", "Thursday", "Saturday"],
     })
     visit_date = today + timedelta(days=(i % 9) - 4)
     status = ["Scheduled", "Completed", "Cancelled"][i % 3]
@@ -73,11 +66,21 @@ for i in range(20):
         "appointmentId": appointment_id,
         "patientId": patient_id,
         "doctorId": doctor_id,
+        "description": "Fictional sample treatment description for academic demonstration.",
         "medicines": [
             {"name": f"SampleMed-{i + 1}", "dosage": "1 tablet", "frequency": "twice daily", "durationDays": 5},
             {"name": f"SampleCare-{i + 1}", "dosage": "500 mg", "frequency": "once daily", "durationDays": 3},
         ],
         "notes": "Fictional sample prescription for academic demonstration.",
+    })
+
+for i in range(10):
+    doctors.append({
+        "doctorId": f"DOC{i + 1:04d}",
+        "name": f"Dr. {first_names[(i + 5) % len(first_names)]} {['Rao', 'Shetty', 'Kumar', 'Murthy'][i % 4]}",
+        "specialty": specialties[i % len(specialties)],
+        "phone": f"910000{1000 + i:04d}",
+        "availableDays": ["Monday", "Wednesday", "Friday"] if i % 2 == 0 else ["Tuesday", "Thursday", "Saturday"],
     })
 
 collections = {
@@ -89,11 +92,24 @@ collections = {
 
 try:
     client.admin.command("ping")
+    # Reassign references from the removed sample doctors before deleting their documents.
+    for old_index in range(10, 20):
+        old_doctor_id = f"DOC{old_index + 1:04d}"
+        replacement_doctor_id = f"DOC{old_index % 10 + 1:04d}"
+        for collection_name in ("appointments", "prescriptions", "staff_users"):
+            db[collection_name].update_many(
+                {"doctorId": old_doctor_id},
+                {"$set": {"doctorId": replacement_doctor_id}},
+            )
+    removed_doctor_ids = [f"DOC{i:04d}" for i in range(11, 21)]
+    db.doctors.delete_many({"doctorId": {"$in": removed_doctor_ids}})
+
     for collection_name, (key, documents) in collections.items():
         collection = db[collection_name]
         for document in documents:
             collection.replace_one({key: document[key]}, document, upsert=True)
         print(f"{collection_name}: {collection.count_documents({})} total documents")
+    print("Seeded doctor records: 10 (sample appointments and accounts were relinked).")
     print("Seed data is ready. The script can be run again without duplicating these sample IDs.")
 except Exception as error:
     print("Could not seed MongoDB:", error)
