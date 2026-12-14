@@ -1,6 +1,6 @@
 """Kanti Hospital staff portal: Streamlit + MongoDB."""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import hashlib
 import hmac
 import os
@@ -155,6 +155,50 @@ def page_header(eyebrow, title, description):
     st.caption(description)
 
 
+def render_patient_history(patient_id, doctor_id=None):
+    """Render a patient timeline, optionally limited to one doctor's own care."""
+    appointment_query = {"patientId": patient_id}
+    prescription_query = {"patientId": patient_id}
+    if doctor_id:
+        appointment_query["doctorId"] = doctor_id
+        prescription_query["doctorId"] = doctor_id
+
+    appointments = list(db.appointments.find(appointment_query, {"_id": 0}))
+    prescriptions = list(db.prescriptions.find(prescription_query, {"_id": 0}))
+    doctors = {
+        item["doctorId"]: item.get("name", item["doctorId"])
+        for item in db.doctors.find({}, {"_id": 0, "doctorId": 1, "name": 1})
+    }
+    timeline = []
+    appointment_dates = {}
+    for item in appointments:
+        appointment_dates[item.get("appointmentId")] = item.get("date", "")
+        timeline.append({
+            "Date": item.get("date", ""), "Time": item.get("time", ""),
+            "Type": "Appointment", "Doctor": doctors.get(item.get("doctorId"), item.get("doctorId", "")),
+            "Status": item.get("status", ""), "Details": item.get("reason", ""),
+            "Medicines": "",
+        })
+    for item in prescriptions:
+        medicine_text = "; ".join(
+            f"{med.get('name', '')} — {med.get('dosage', '')}, {med.get('frequency', '')}, {med.get('durationDays', '')} days"
+            for med in item.get("medicines", [])
+        )
+        created = item.get("createdAt", "")
+        event_date = appointment_dates.get(item.get("appointmentId"), created[:10])
+        timeline.append({
+            "Date": event_date, "Time": "", "Type": "Prescription",
+            "Doctor": doctors.get(item.get("doctorId"), item.get("doctorId", "")),
+            "Status": item.get("status", "Pending"),
+            "Details": item.get("description", item.get("notes", "")), "Medicines": medicine_text,
+        })
+    timeline.sort(key=lambda row: (row["Date"], row["Time"]), reverse=True)
+    if timeline:
+        st.dataframe(pd.DataFrame(timeline), use_container_width=True, hide_index=True)
+    else:
+        st.info("No visits or prescriptions found for this patient.")
+
+
 show_brand()
 st.caption("Hospital Management System · Fictional academic demonstration data")
 
@@ -247,7 +291,9 @@ if staff["role"] == "reception":
     metric2.metric("Appointments today", db.appointments.count_documents({"date": today_string}))
     metric3.metric("Doctors", db.doctors.count_documents({}))
 
-    patients_tab, appointments_tab, doctors_tab = st.tabs(["Patients", "Appointments", "Doctors"])
+    patients_tab, appointments_tab, doctors_tab, history_tab, reports_tab = st.tabs(
+        ["Patients", "Appointments", "Doctors", "Visit History", "Reports"]
+    )
 
     with patients_tab:
         st.markdown("#### Patient directory")
@@ -289,7 +335,37 @@ if staff["role"] == "reception":
 
     with appointments_tab:
         st.markdown("#### Appointment desk")
-        show_collection("appointments", limit=500)
+        all_patients = list(db.patients.find({}, {"_id": 0, "patientId": 1, "name": 1}))
+        all_doctors = list(db.doctors.find({}, {"_id": 0, "doctorId": 1, "name": 1, "specialty": 1}))
+        patient_filter_labels = {"All patients": None}
+        patient_filter_labels.update({f"{p.get('name', 'Patient')} ({p['patientId']})": p["patientId"] for p in all_patients})
+        doctor_filter_labels = {"All doctors": None}
+        doctor_filter_labels.update({f"{d.get('name', d['doctorId'])} · {d.get('specialty', '')}": d["doctorId"] for d in all_doctors})
+        f1, f2, f3, f4 = st.columns(4)
+        patient_filter = f1.selectbox("Filter by patient", list(patient_filter_labels), key="appt_filter_patient")
+        doctor_filter = f2.selectbox("Filter by doctor", list(doctor_filter_labels), key="appt_filter_doctor")
+        status_filter = f3.selectbox("Filter by status", ["All", "Scheduled", "Completed", "Cancelled"], key="appt_filter_status")
+        filter_by_date = f4.checkbox("Filter by date", key="appt_filter_date_toggle")
+        selected_filter_date = st.date_input("Appointment date", value=date.today(), key="appt_filter_date") if filter_by_date else None
+        appointment_query = {}
+        if patient_filter_labels[patient_filter]:
+            appointment_query["patientId"] = patient_filter_labels[patient_filter]
+        if doctor_filter_labels[doctor_filter]:
+            appointment_query["doctorId"] = doctor_filter_labels[doctor_filter]
+        if status_filter != "All":
+            appointment_query["status"] = status_filter
+        if selected_filter_date:
+            appointment_query["date"] = selected_filter_date.isoformat()
+        filtered_appointments = list(db.appointments.find(appointment_query, {"_id": 0}).sort([("date", -1), ("time", -1)]).limit(500))
+        if filtered_appointments:
+            patient_names = {p["patientId"]: p.get("name", "") for p in all_patients}
+            doctor_names = {d["doctorId"]: d.get("name", "") for d in all_doctors}
+            for item in filtered_appointments:
+                item["patientName"] = patient_names.get(item.get("patientId"), "")
+                item["doctorName"] = doctor_names.get(item.get("doctorId"), "")
+            st.dataframe(pd.json_normalize(filtered_appointments), use_container_width=True, hide_index=True)
+        else:
+            st.info("No appointments match these filters.")
 
         with st.expander("＋ Book an appointment"):
             patients = list(db.patients.find({}, {"_id": 0, "patientId": 1, "name": 1}))
@@ -309,18 +385,29 @@ if staff["role"] == "reception":
                     reason = st.text_input("Reason for visit")
                     submitted = st.form_submit_button("Book appointment")
                     if submitted:
-                        appointment_id = f"APTU{uuid4().hex[:8].upper()}"
-                        db.appointments.insert_one({
-                            "appointmentId": appointment_id,
-                            "patientId": patient_labels[patient_label],
-                            "doctorId": doctor_labels[doctor_label],
+                        doctor_id_selected = doctor_labels[doctor_label]
+                        appointment_time_text = appointment_time.strftime("%H:%M")
+                        collision = db.appointments.find_one({
+                            "doctorId": doctor_id_selected,
                             "date": appointment_date.isoformat(),
-                            "time": appointment_time.strftime("%H:%M"),
-                            "status": "Scheduled",
-                            "reason": reason.strip() or "General consultation",
-                        })
-                        st.success(f"Appointment booked: {appointment_id}")
-                        st.rerun()
+                            "time": appointment_time_text,
+                            "status": {"$ne": "Cancelled"},
+                        }, {"_id": 0, "appointmentId": 1})
+                        if collision:
+                            st.error("That doctor already has an active appointment at this date and time. Choose another slot.")
+                        else:
+                            appointment_id = f"APTU{uuid4().hex[:8].upper()}"
+                            db.appointments.insert_one({
+                                "appointmentId": appointment_id,
+                                "patientId": patient_labels[patient_label],
+                                "doctorId": doctor_id_selected,
+                                "date": appointment_date.isoformat(),
+                                "time": appointment_time_text,
+                                "status": "Scheduled",
+                                "reason": reason.strip() or "General consultation",
+                            })
+                            st.success(f"Appointment booked: {appointment_id}")
+                            st.rerun()
 
         appointment_ids = db.appointments.distinct("appointmentId")
         if appointment_ids:
@@ -338,6 +425,63 @@ if staff["role"] == "reception":
         specialty = st.selectbox("Filter by specialty", ["All"] + sorted(db.doctors.distinct("specialty")))
         show_collection("doctors", {"specialty": specialty} if specialty != "All" else {})
 
+    with history_tab:
+        st.markdown("#### Patient visit history")
+        history_patients = list(db.patients.find({}, {"_id": 0, "patientId": 1, "name": 1}))
+        if history_patients:
+            history_labels = {f"{p.get('name', 'Patient')} ({p['patientId']})": p["patientId"] for p in history_patients}
+            history_choice = st.selectbox("Select patient", list(history_labels), key="reception_history_patient")
+            render_patient_history(history_labels[history_choice])
+        else:
+            st.info("Register a patient to view visit history.")
+
+    with reports_tab:
+        st.markdown("#### Hospital activity reports")
+        report_col1, report_col2 = st.columns(2)
+        with report_col1:
+            st.markdown("**Appointments by status**")
+            status_rows = list(db.appointments.aggregate([
+                {"$group": {"_id": {"$ifNull": ["$status", "Unspecified"]}, "Appointments": {"$sum": 1}}},
+                {"$sort": {"Appointments": -1}},
+            ]))
+            if status_rows:
+                status_df = pd.DataFrame([{"Status": row["_id"], "Appointments": row["Appointments"]} for row in status_rows])
+                st.bar_chart(status_df.set_index("Status"))
+            else:
+                st.info("No appointment data yet.")
+        with report_col2:
+            st.markdown("**Appointments by day (last 7 days)**")
+            start_day = (date.today() - timedelta(days=6)).isoformat()
+            daily_rows = list(db.appointments.aggregate([
+                {"$match": {"date": {"$gte": start_day, "$lte": today_string}}},
+                {"$group": {"_id": "$date", "Appointments": {"$sum": 1}}},
+                {"$sort": {"_id": 1}},
+            ]))
+            if daily_rows:
+                daily_df = pd.DataFrame([{"Date": row["_id"], "Appointments": row["Appointments"]} for row in daily_rows])
+                st.bar_chart(daily_df.set_index("Date"))
+            else:
+                st.info("No appointments in the last 7 days.")
+
+        st.markdown("**Busiest doctors**")
+        busiest_rows = list(db.appointments.aggregate([
+            {"$group": {"_id": "$doctorId", "Appointments": {"$sum": 1}}},
+            {"$lookup": {"from": "doctors", "localField": "_id", "foreignField": "doctorId", "as": "doctor"}},
+            {"$unwind": {"path": "$doctor", "preserveNullAndEmptyArrays": True}},
+            {"$project": {"_id": 0, "Doctor": {"$ifNull": ["$doctor.name", "$_id"]}, "Specialty": {"$ifNull": ["$doctor.specialty", ""]}, "Appointments": 1}},
+            {"$sort": {"Appointments": -1}},
+        ]))
+        if busiest_rows:
+            st.dataframe(pd.DataFrame(busiest_rows), use_container_width=True, hide_index=True)
+        else:
+            st.info("No appointment data yet.")
+        pending_rows = list(db.prescriptions.aggregate([
+            {"$match": {"$or": [{"status": "Pending"}, {"status": {"$exists": False}}]}},
+            {"$count": "Pending prescriptions"},
+        ]))
+        pending_rx = pending_rows[0]["Pending prescriptions"] if pending_rows else 0
+        st.metric("Pending prescriptions", pending_rx)
+
 elif staff["role"] == "doctor":
     doctor_id = staff.get("doctorId")
     doctor = db.doctors.find_one({"doctorId": doctor_id}, {"_id": 0})
@@ -353,7 +497,7 @@ elif staff["role"] == "doctor":
     metric2.metric("My patients", len(patient_ids))
     metric3.metric("My prescriptions", db.prescriptions.count_documents({"doctorId": doctor_id}))
 
-    schedule_tab, my_patients_tab, prescriptions_tab = st.tabs(["My Schedule", "My Patients", "Prescriptions"])
+    schedule_tab, my_patients_tab, history_tab, prescriptions_tab = st.tabs(["My Schedule", "My Patients", "Visit History", "Prescriptions"])
 
     with schedule_tab:
         st.markdown("#### Assigned appointments")
@@ -376,6 +520,16 @@ elif staff["role"] == "doctor":
         st.markdown("#### Patients assigned to my appointments")
         if patient_ids:
             show_collection("patients", {"patientId": {"$in": patient_ids}})
+        else:
+            st.info("You have no assigned patients yet.")
+
+    with history_tab:
+        st.markdown("#### Visit history for my patients")
+        if patient_ids:
+            patients = list(db.patients.find({"patientId": {"$in": patient_ids}}, {"_id": 0, "patientId": 1, "name": 1}))
+            patient_labels = {f"{p.get('name', 'Patient')} ({p['patientId']})": p["patientId"] for p in patients}
+            selected_patient_label = st.selectbox("Select patient", list(patient_labels), key=f"doctor_history_{doctor_id}")
+            render_patient_history(patient_labels[selected_patient_label], doctor_id=doctor_id)
         else:
             st.info("You have no assigned patients yet.")
 
