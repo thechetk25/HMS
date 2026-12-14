@@ -1,24 +1,29 @@
 # Kanti Hospital Management System
 
-Academic NoSQL project for Kanti Hospital, Kanti Nagar, Bannimantap, Mysuru, Karnataka 570015. Built with Python, Streamlit, and MongoDB using Jet Black, Cerulean Blue, and Neon Rose.
+Academic NoSQL project for Kanti Hospital, Kanti Nagar, Bannimantap, Mysuru, Karnataka. Built with Python, Streamlit, and MongoDB using Jet Black, Cerulean Blue, and Neon Rose.
 
-The app source is in `HMS/`; Streamlit entrypoint: `HMS/app.py`.
+## Staff access
 
-## Staff roles
-
-- Reception manages patient registration and appointments.
-- Doctors see their assigned appointments and patients, write a clinical description with one or more medicines, and see pharmacy updates.
-- Pharmacy views prescriptions and updates dispensing status.
-
-Run `python setup_staff.py` from the `HMS/` folder to choose which logins to create. Each role is prompted separately; answering `n` skips it and moves on.
+- Reception can register patients, book appointments, update appointment status, and view the doctor directory.
+- Reception can filter appointments by patient, doctor, date, and status; booking rejects a time slot already assigned to that doctor unless the earlier appointment was cancelled.
+- Reception reports use MongoDB aggregation pipelines to show appointment totals by status and day, busiest doctors, and pending prescriptions.
+- Reception can open a patient visit timeline combining appointments, clinical descriptions, medicines, and pharmacy status.
+- Doctors can view their assigned appointments and patient records, update visit status, and create prescriptions.
+- Doctors can view a visit timeline for their assigned patients, restricted to appointments and prescriptions linked to that doctor.
+- Pharmacy staff can view prescriptions and update dispensing status and notes.
+- Prescriptions include a required clinical description and support up to 10 medicines.
+- Appointment booking blocks dates before today.
+- Run `python setup_staff.py` and answer `y` or `n` for reception, doctor, and pharmacy in order. Skipping one role continues to the next. Passwords are entered without echo and stored as PBKDF2 hashes in MongoDB; credentials are not hard-coded.
 
 ## Run locally
 
-1. Open PowerShell in `HMS/`.
-2. Install packages: `python -m pip install -r requirements.txt`.
-3. Start MongoDB locally or provide your Atlas URI when prompted.
-4. Seed fictional data: `python seed_data.py`. This leaves 10 sample doctors and relinks sample appointments, prescriptions, and doctor logins from removed IDs.
-5. Create staff accounts: `python setup_staff.py`.
-6. Run: `python -m streamlit run app.py`.
+1. Install dependencies: `python -m pip install -r requirements.txt`.
+2. Start local MongoDB, or provide an Atlas URI when prompted by the scripts.
+3. Seed 20 fictional sample records per collection: `python seed_data.py`.
+4. Create staff accounts: `python setup_staff.py`.
+5. Start the app: `python -m streamlit run app.py`.
 
-The seed script maintains 20 patients, appointments, and prescriptions with 10 doctors. Booking blocks dates before today. For Streamlit Cloud, set `MONGODB_URI` in app Secrets. Never commit database credentials or `.streamlit/secrets.toml`.
+The hospital address is Kanti Nagar, Bannimantap, Mysuru, Karnataka 570015. The sample data has 10 doctors and 20 patients, appointments, and prescriptions. Running `seed_data.py` relinks sample records and staff logins from removed doctor IDs to the remaining 10. The app uses the `HMS` database and `patients`, `doctors`, `appointments`, `prescriptions`, and `staff_users` collections. For Streamlit Cloud, set `MONGODB_URI` in app Secrets. Never commit database credentials or `.streamlit/secrets.toml`.
+
+The welcome page uses a text-based welcome panel and interactive service selector; it contains no hospital photos.
+
