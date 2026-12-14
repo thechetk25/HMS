@@ -25,5 +25,5 @@ Academic NoSQL project for Kanti Hospital, Kanti Nagar, Bannimantap, Mysuru, Kar
 
 The hospital address is Kanti Nagar, Bannimantap, Mysuru, Karnataka 570015. The sample data has 10 doctors and 20 patients, appointments, and prescriptions. Running `seed_data.py` relinks sample records and staff logins from removed doctor IDs to the remaining 10. The app uses the `HMS` database and `patients`, `doctors`, `appointments`, `prescriptions`, and `staff_users` collections. For Streamlit Cloud, set `MONGODB_URI` in app Secrets. Never commit database credentials or `.streamlit/secrets.toml`.
 
-The welcome page uses a text-based welcome panel and interactive service selector; it contains no hospital photos.
+The app uses the Kanti Hospital transparent logo mark in its header and a text-based welcome panel with an interactive service selector.
 

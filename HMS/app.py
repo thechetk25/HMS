@@ -89,16 +89,21 @@ except Exception:
 
 
 def show_brand():
-    st.markdown(
-        """
-        <div class="kanti-banner">
-            <div class="kanti-kicker"><span class="kanti-cross">✚</span>Care with confidence</div>
-            <div class="kanti-title">Kanti Hospital</div>
-            <div class="kanti-address">Kanti Nagar, Bannimantap, Mysuru, Karnataka · 570015</div>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    logo_col, details_col = st.columns([0.12, 0.88], vertical_alignment="center")
+    with logo_col:
+        logo_path = os.path.join(os.path.dirname(__file__), "assets", "kanti-hospital-mark.png")
+        st.image(logo_path, width=86, caption=None)
+    with details_col:
+        st.markdown(
+            """
+            <div class="kanti-banner">
+                <div class="kanti-kicker"><span class="kanti-cross">✚</span>Care with confidence</div>
+                <div class="kanti-title">Kanti Hospital</div>
+                <div class="kanti-address">Kanti Nagar, Bannimantap, Mysuru, Karnataka · 570015</div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
 
 def password_matches(password, staff_record):
