@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as components
 from pymongo import MongoClient
 
 
@@ -65,6 +66,9 @@ st.markdown(
     .welcome-panel h2 {{ color: var(--soft-white); margin: .2rem 0 .65rem; }}
     .welcome-accent {{ color: var(--neon-rose); font-weight: 800; }}
     .service-tile {{ background: #111820; border: 1px solid rgba(0,123,167,.38); border-radius: 14px; padding: 1rem; min-height: 112px; }}
+    [data-testid="stForm"] {{ background: #101820; border: 1px solid rgba(0,123,167,.32); border-radius: 16px; padding: 1.1rem; }}
+    [data-testid="stExpander"] {{ background: #101820; border: 1px solid rgba(0,123,167,.3); border-radius: 14px; }}
+    [data-testid="stTabs"] {{ margin-top: .6rem; }}
     </style>
     """,
     unsafe_allow_html=True,
@@ -168,6 +172,86 @@ def page_header(eyebrow, title, description):
     st.caption(description)
 
 
+def show_interactive_home():
+    """Small HTML/CSS/JS landing experience; staff workflows remain native Streamlit/Python."""
+    components.html(
+        """
+        <!doctype html>
+        <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <style>
+            * { box-sizing: border-box; }
+            body { margin: 0; background: transparent; color: #f4f7fa; font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
+            .home { position: relative; overflow: hidden; padding: 26px; border: 1px solid rgba(0,123,167,.48); border-radius: 24px; background: radial-gradient(ellipse at 85% 0%, rgba(255,45,149,.16), transparent 36%), radial-gradient(ellipse at 10% 100%, rgba(0,123,167,.22), transparent 42%), linear-gradient(135deg,#111820,#080e13 72%); box-shadow: 0 18px 48px rgba(0,0,0,.25); }
+            .topline { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; }
+            .pill { display:inline-flex; align-items:center; gap:8px; padding:7px 11px; border:1px solid rgba(99,210,242,.25); border-radius:999px; color:#a9e9fa; background:rgba(0,123,167,.12); font-size:11px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+            .pulse { width:7px; height:7px; border-radius:50%; background:#39d7b0; box-shadow:0 0 0 0 rgba(57,215,176,.55); animation:pulse 1.8s infinite; }
+            #clock { color:#9aaab6; font-size:12px; }
+            .hero { display:grid; grid-template-columns:1.05fr .95fr; gap:24px; align-items:center; }
+            h1 { max-width:620px; margin:0; font-size:clamp(30px,5vw,54px); line-height:1.02; letter-spacing:-.045em; }
+            h1 span { color:#65d6f4; }
+            .lead { max-width:600px; margin:14px 0 18px; color:#abb7c0; font-size:15px; line-height:1.65; }
+            .hint { color:#ff73b8; font-size:12px; font-weight:750; letter-spacing:.04em; }
+            .visual { position:relative; min-height:190px; display:grid; place-items:center; }
+            .orbit { position:absolute; width:180px; height:180px; border:1px solid rgba(99,210,242,.23); border-radius:50%; animation:spin 22s linear infinite; }
+            .orbit:before,.orbit:after { content:""; position:absolute; width:10px; height:10px; border-radius:50%; background:#ff2d95; box-shadow:0 0 20px #ff2d95; }
+            .orbit:before { top:18px; left:27px; } .orbit:after { bottom:23px; right:22px; background:#63d2f2; box-shadow:0 0 20px #63d2f2; }
+            .core { width:122px; height:122px; display:grid; place-items:center; border:1px solid rgba(99,210,242,.45); border-radius:34px; background:linear-gradient(145deg,rgba(0,123,167,.35),rgba(255,45,149,.18)); box-shadow:0 0 55px rgba(0,123,167,.2); font-size:53px; transform:rotate(-5deg); }
+            .services { margin-top:22px; padding-top:18px; border-top:1px solid rgba(255,255,255,.09); }
+            .service-head { display:flex; justify-content:space-between; align-items:end; gap:10px; margin-bottom:12px; }
+            .service-head strong { font-size:14px; } .service-head small { color:#83929d; font-size:11px; }
+            .cards { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+            .service { min-height:82px; padding:12px; text-align:left; color:#e8eef2; border:1px solid rgba(255,255,255,.09); border-radius:14px; background:rgba(255,255,255,.035); cursor:pointer; transition:transform .18s,border-color .18s,background .18s; }
+            .service:hover { transform:translateY(-3px); border-color:rgba(99,210,242,.5); background:rgba(0,123,167,.12); }
+            .service[aria-pressed="true"] { border-color:#ff2d95; background:linear-gradient(135deg,rgba(0,123,167,.2),rgba(255,45,149,.1)); box-shadow:inset 0 0 0 1px rgba(255,45,149,.18); }
+            .service .icon { display:block; margin-bottom:7px; font-size:18px; }
+            .service .name { font-size:12px; font-weight:750; }
+            .detail { min-height:39px; margin-top:11px; padding:10px 12px; border-left:2px solid #ff2d95; border-radius:0 10px 10px 0; color:#bdc8cf; background:rgba(255,255,255,.035); font-size:12px; line-height:1.5; }
+            @keyframes pulse { 70% { box-shadow:0 0 0 7px rgba(57,215,176,0); } 100% { box-shadow:0 0 0 0 rgba(57,215,176,0); } }
+            @keyframes spin { to { transform:rotate(360deg); } }
+            @media(max-width:700px) { .home{padding:18px}.hero{grid-template-columns:1fr;gap:2px}.visual{min-height:145px}.orbit{width:140px;height:140px}.core{width:96px;height:96px;font-size:42px}.cards{grid-template-columns:repeat(2,1fr)} }
+            @media(prefers-reduced-motion:reduce) { *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important} }
+          </style>
+        </head>
+        <body>
+          <main class="home">
+            <div class="topline"><span class="pill"><i class="pulse"></i> Kanti care network</span><span id="clock">Mysuru · IST</span></div>
+            <section class="hero">
+              <div><h1>Care that stays <span>connected.</span></h1><p class="lead">A focused workspace for hospital teams to coordinate appointments, clinical visits, patient records, and pharmacy handoffs.</p><div class="hint">Choose a service below, then sign in to your staff portal.</div></div>
+              <div class="visual" aria-hidden="true"><div class="orbit"></div><div class="core">✚</div></div>
+            </section>
+            <section class="services" aria-label="Hospital services">
+              <div class="service-head"><strong>Explore the workspace</strong><small>Tap a card to learn more</small></div>
+              <div class="cards" role="group" aria-label="Service selector">
+                <button class="service" type="button" data-title="Appointments" data-copy="Reception can register patients, schedule visits, filter the daily calendar, and prevent conflicting doctor time slots." aria-pressed="true"><span class="icon">◷</span><span class="name">Appointments</span></button>
+                <button class="service" type="button" data-title="Clinical care" data-copy="Doctors review their own schedule and patient history, then record a clinical description with one or more medicines." aria-pressed="false"><span class="icon">✚</span><span class="name">Clinical care</span></button>
+                <button class="service" type="button" data-title="Pharmacy handoff" data-copy="Pharmacy staff review prescriptions and update dispensing progress for the care team." aria-pressed="false"><span class="icon">＋</span><span class="name">Pharmacy handoff</span></button>
+                <button class="service" type="button" data-title="Hospital reports" data-copy="Reception reports summarize appointments by day and status, busiest doctors, and pending prescriptions." aria-pressed="false"><span class="icon">▥</span><span class="name">Hospital reports</span></button>
+              </div>
+              <div class="detail" id="service-detail" aria-live="polite">Appointments — Reception can register patients, schedule visits, filter the daily calendar, and prevent conflicting doctor time slots.</div>
+            </section>
+          </main>
+          <script>
+            const buttons = [...document.querySelectorAll('.service')];
+            const detail = document.getElementById('service-detail');
+            buttons.forEach(button => button.addEventListener('click', () => {
+              buttons.forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+              detail.textContent = `${button.dataset.title} — ${button.dataset.copy}`;
+            }));
+            const clock = document.getElementById('clock');
+            const updateClock = () => { clock.textContent = `Mysuru · ${new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date())} IST`; };
+            updateClock(); setInterval(updateClock, 30000);
+          </script>
+        </body>
+        </html>
+        """,
+        height=440,
+        scrolling=False,
+    )
+
+
 def render_patient_history(patient_id, doctor_id=None):
     """Render a patient timeline, optionally limited to one doctor's own care."""
     appointment_query = {"patientId": patient_id}
@@ -216,46 +300,9 @@ show_brand()
 st.caption("Hospital Management System · Fictional academic demonstration data")
 
 if "staff_user" not in st.session_state:
-    hero_copy, quick_access = st.columns([1.15, 0.85], vertical_alignment="center")
-    with hero_copy:
-        st.markdown(
-            """
-            <div class="welcome-panel">
-                <div class="section-eyebrow">Welcome to Mysuru</div>
-                <h2>Care, coordinated.</h2>
-                <p>A connected hospital workspace for appointments, clinical visits, and pharmacy handoff.</p>
-                <span class="welcome-accent">Patient-first care · One team · Clear follow-through</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with quick_access:
-        st.markdown(
-            """
-            <div class="welcome-panel">
-                <div class="section-eyebrow">Staff workspace</div>
-                <h2>One team, three portals.</h2>
-                <p>Choose a secure sign-in below for Doctor, Reception, or Pharmacy.</p>
-                <span class="welcome-accent">Appointments · Prescriptions · Dispensing</span>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-
-    service_details = {
-        "Outpatient care": "Appointments connect patients with the right doctor and specialty.",
-        "Diagnostics": "Care teams can coordinate follow-up visits and review plans.",
-        "Hospital pharmacy": "Pharmacy staff can review prescriptions and record dispensing status.",
-        "Patient support": "Reception keeps registration and appointment information organized.",
-    }
-    service_col, service_text = st.columns([1, 2])
-    with service_col:
-        selected_service = st.selectbox("Explore a service", list(service_details))
-    with service_text:
-        st.info(service_details[selected_service])
-
+    show_interactive_home()
     st.markdown("### Secure staff sign-in")
-    st.caption("Choose your staff portal and sign in with the account created for you.")
+    st.caption("Choose your staff portal and sign in with the account created for you. The sign-in forms remain connected to the Python and MongoDB backend.")
     doctor_tab, reception_tab, pharmacy_tab = st.tabs(["Doctor Login", "Reception Login", "Pharmacy Login"])
 
     with doctor_tab:
