@@ -28,7 +28,8 @@ st.markdown(
         --secondary-background-color: #F8FAFB;
     }}
     .stApp {{ background: var(--ice-silver); color: var(--soft-white); }}
-    .stApp p, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp li {{ color: var(--deep-aubergine); }}
+    .stApp [data-testid="stMarkdownContainer"] p,
+    .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp li {{ color: var(--deep-aubergine); }}
     [data-testid="stCaptionContainer"] {{ color: var(--muted); }}
     [data-testid="stHeader"] {{ background: rgba(221,227,232,.96); }}
     [data-testid="stSidebar"] {{ background: #CBD4DC; border-right: 1px solid rgba(58,15,52,.18); }}
@@ -46,10 +47,14 @@ st.markdown(
     .kanti-cross {{ color: var(--marigold); font-size: 1.35rem; margin-right: .45rem; }}
     .section-eyebrow {{ color: var(--deep-aubergine); font-size: .75rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }}
     .stButton > button, .stFormSubmitButton > button {{
-        background: var(--deep-aubergine); color: white; border: 1px solid var(--marigold);
+        background: var(--deep-aubergine); color: #FFFFFF !important; border: 1px solid var(--marigold);
         border-radius: 10px; font-weight: 700; transition: .18s ease;
     }}
+    .stButton > button *, .stFormSubmitButton > button *,
+    [data-testid="stFormSubmitButton"] button * {{ color: #FFFFFF !important; opacity: 1 !important; }}
     .stButton > button:hover, .stFormSubmitButton > button:hover {{ background: var(--marigold); border-color: var(--deep-aubergine); color: var(--deep-aubergine); }}
+    .stButton > button:hover *, .stFormSubmitButton > button:hover *,
+    [data-testid="stFormSubmitButton"] button:hover * {{ color: var(--deep-aubergine) !important; }}
     [class*="st-key-explore_"] button {{ min-height: 68px; text-align: left; padding: .8rem 1rem; background: #F8FAFB; color: var(--deep-aubergine); border: 1px solid rgba(58,15,52,.2); border-radius: 14px; }}
     [class*="st-key-explore_"] button:hover {{ transform: translateY(-2px); background: rgba(234,170,0,.18); border-color: var(--marigold); color: var(--deep-aubergine); }}
     [class*="st-key-explore_"] button[data-testid="stBaseButton-primary"] {{ background: var(--deep-aubergine); color: white; border-color: var(--marigold); box-shadow: inset 0 0 0 1px rgba(234,170,0,.22); }}
