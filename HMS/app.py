@@ -328,7 +328,7 @@ if "staff_user" not in st.session_state:
         with st.form("doctor_login_form"):
             doctor_username = st.text_input("Doctor username", key="doctor_username")
             doctor_password = st.text_input("Password", type="password", key="doctor_password")
-            doctor_submit = st.form_submit_button("Sign in as doctor", use_container_width=True)
+            doctor_submit = st.form_submit_button("Submit", use_container_width=True)
             if doctor_submit:
                 attempt_login(doctor_username, doctor_password, "doctor")
 
@@ -336,7 +336,7 @@ if "staff_user" not in st.session_state:
         with st.form("reception_login_form"):
             reception_username = st.text_input("Reception username", key="reception_username")
             reception_password = st.text_input("Password", type="password", key="reception_password")
-            reception_submit = st.form_submit_button("Sign in at reception", use_container_width=True)
+            reception_submit = st.form_submit_button("Submit", use_container_width=True)
             if reception_submit:
                 attempt_login(reception_username, reception_password, "reception")
 
@@ -344,7 +344,7 @@ if "staff_user" not in st.session_state:
         with st.form("pharmacy_login_form"):
             pharmacy_username = st.text_input("Pharmacy username", key="pharmacy_username")
             pharmacy_password = st.text_input("Password", type="password", key="pharmacy_password")
-            pharmacy_submit = st.form_submit_button("Sign in to pharmacy", use_container_width=True)
+            pharmacy_submit = st.form_submit_button("Submit", use_container_width=True)
             if pharmacy_submit:
                 attempt_login(pharmacy_username, pharmacy_password, "pharmacy")
     st.stop()
