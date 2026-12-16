@@ -52,6 +52,13 @@ st.markdown(
     }}
     .stButton > button *, .stFormSubmitButton > button *,
     [data-testid="stFormSubmitButton"] button * {{ color: #FFFFFF !important; opacity: 1 !important; }}
+    [class*="st-key-explore_"] button:not([data-testid="stBaseButton-primary"]),
+    [class*="st-key-explore_"] button:not([data-testid="stBaseButton-primary"]) * {{ color: var(--deep-aubergine) !important; }}
+    [class*="st-key-explore_"] button[data-testid="stBaseButton-primary"],
+    [class*="st-key-explore_"] button[data-testid="stBaseButton-primary"] * {{ color: #FFFFFF !important; }}
+    [class*="st-key-explore_"] button:not([data-testid="stBaseButton-primary"]):hover,
+    [class*="st-key-explore_"] button:not([data-testid="stBaseButton-primary"]):hover * {{ color: var(--deep-aubergine) !important; }}
+    .home-service-detail {{ padding: 1rem 1.1rem; background: #F8FAFB; color: #3A0F34; border: 1px solid rgba(58,15,52,.18); border-left: 4px solid #EAAA00; border-radius: 12px; line-height: 1.55; }}
     .stButton > button:hover, .stFormSubmitButton > button:hover {{ background: var(--marigold); border-color: var(--deep-aubergine); color: var(--deep-aubergine); }}
     .stButton > button:hover *, .stFormSubmitButton > button:hover *,
     [data-testid="stFormSubmitButton"] button:hover * {{ color: var(--deep-aubergine) !important; }}
@@ -243,7 +250,8 @@ def show_interactive_home():
         "pharmacy": ("＋  Pharmacy handoff", "Pharmacy staff review prescriptions and update dispensing progress for the care team."),
         "reports": ("▥  Hospital reports", "Reception reports summarize appointments by day and status, busiest doctors, and pending prescriptions."),
     }
-    st.markdown("#### Explore the workspace")
+    st.markdown("#### What can staff do in this system?")
+    st.caption("Choose a task to see how Reception, Doctors, and Pharmacy use the hospital system.")
     service_columns = st.columns(4)
     active_service = st.session_state.get("active_home_service", "appointments")
     for (service_key, (label, description)), column in zip(services.items(), service_columns):
@@ -255,8 +263,12 @@ def show_interactive_home():
         ):
             st.session_state.active_home_service = service_key
             st.rerun()
-    selected_description = services[st.session_state.get("active_home_service", "appointments")][1]
-    st.info(selected_description)
+    selected_key = st.session_state.get("active_home_service", "appointments")
+    selected_label, selected_description = services[selected_key]
+    st.markdown(
+        f'<div class="home-service-detail"><strong>{selected_label.split("  ", 1)[-1]}:</strong> {selected_description}</div>',
+        unsafe_allow_html=True,
+    )
 
 
 def render_patient_history(patient_id, doctor_id=None):
