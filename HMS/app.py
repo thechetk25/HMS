@@ -70,8 +70,8 @@ st.markdown(
     [data-testid="stDataFrame"] {{ border: 1px solid rgba(58,15,52,.2); border-radius: 12px; overflow: hidden; }}
     [data-testid="stImage"] {{
         display: flex; justify-content: center; align-items: center;
-        background: #FFFFFF; border: 1px solid rgba(58,15,52,.18);
-        border-radius: 14px; padding: .5rem; box-shadow: 0 8px 24px rgba(58,15,52,.12);
+        background: transparent; border: 0; border-radius: 0;
+        padding: 0; box-shadow: none;
     }}
     [data-testid="stImage"] img {{ object-fit: contain; }}
     .login-card {{ background: #F8FAFB; border: 1px solid rgba(58,15,52,.18); border-radius: 16px; padding: 1rem; }}
