@@ -14,63 +14,68 @@ from pymongo import MongoClient
 
 st.set_page_config(page_title="Kanti Hospital | Staff Portal", page_icon="🏥", layout="wide")
 
-JET_BLACK = "#0A0A0A"
-CERULEAN_BLUE = "#007BA7"
-NEON_ROSE = "#FF2D95"
+ICE_SILVER = "#DDE3E8"
+DEEP_AUBERGINE = "#3A0F34"
+MARIGOLD = "#EAAA00"
 
 st.markdown(
     f"""
     <style>
     :root {{
-        --jet-black: {JET_BLACK}; --cerulean-blue: {CERULEAN_BLUE};
-        --neon-rose: {NEON_ROSE}; --soft-white: #F4F7FA; --muted: #A7B2BC;
+        --ice-silver: {ICE_SILVER}; --deep-aubergine: {DEEP_AUBERGINE};
+        --marigold: {MARIGOLD}; --soft-white: #3A0F34; --muted: #59636B;
+        --text-color: #3A0F34; --background-color: #DDE3E8;
+        --secondary-background-color: #F8FAFB;
     }}
-    .stApp {{ background: var(--jet-black); color: var(--soft-white); }}
-    [data-testid="stHeader"] {{ background: rgba(10,10,10,.9); }}
-    [data-testid="stSidebar"] {{ background: #101419; border-right: 1px solid rgba(0,123,167,.35); }}
+    .stApp {{ background: var(--ice-silver); color: var(--soft-white); }}
+    .stApp p, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp li {{ color: var(--deep-aubergine); }}
+    [data-testid="stCaptionContainer"] {{ color: var(--muted); }}
+    [data-testid="stHeader"] {{ background: rgba(221,227,232,.96); }}
+    [data-testid="stSidebar"] {{ background: #CBD4DC; border-right: 1px solid rgba(58,15,52,.18); }}
     .block-container {{ max-width: 1450px; padding-top: 3rem; }}
     .kanti-banner {{
         position: relative; overflow: hidden; padding: 1.65rem 1.9rem;
-        border: 1px solid rgba(0,123,167,.65); border-radius: 22px;
-        background: linear-gradient(115deg, rgba(0,123,167,.24), #101419 50%, rgba(255,45,149,.13));
-        box-shadow: 0 16px 46px rgba(0,0,0,.32);
+        border: 1px solid rgba(58,15,52,.18); border-radius: 22px;
+        background: linear-gradient(115deg, rgba(58,15,52,.08), #F8FAFB 52%, rgba(234,170,0,.16));
+        box-shadow: 0 16px 42px rgba(58,15,52,.1);
     }}
-    .kanti-kicker {{ color: #63D2F2; font-size: .76rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; }}
+    .kanti-kicker {{ color: var(--deep-aubergine); font-size: .76rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; }}
     .kanti-title {{ color: var(--soft-white); font-size: clamp(2rem,4vw,3.1rem); font-weight: 850; letter-spacing: -.04em; margin: .3rem 0; }}
     .kanti-tagline {{ color: var(--soft-white); font-size: 1.05rem; font-weight: 700; margin-top: .25rem; }}
     .kanti-address {{ color: var(--muted); font-size: .98rem; margin-top: .55rem; }}
-    .kanti-cross {{ color: var(--neon-rose); font-size: 1.35rem; margin-right: .45rem; }}
-    .section-eyebrow {{ color: #63D2F2; font-size: .75rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }}
+    .kanti-cross {{ color: var(--marigold); font-size: 1.35rem; margin-right: .45rem; }}
+    .section-eyebrow {{ color: var(--deep-aubergine); font-size: .75rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }}
     .stButton > button, .stFormSubmitButton > button {{
-        background: var(--cerulean-blue); color: white; border: 1px solid #23B4E2;
+        background: var(--deep-aubergine); color: white; border: 1px solid var(--marigold);
         border-radius: 10px; font-weight: 700; transition: .18s ease;
     }}
-    .stButton > button:hover, .stFormSubmitButton > button:hover {{ background: var(--neon-rose); border-color: var(--neon-rose); color: white; }}
-    [class*="st-key-explore_"] button {{ min-height: 68px; text-align: left; padding: .8rem 1rem; background: #111820; border: 1px solid rgba(99,210,242,.3); border-radius: 14px; }}
-    [class*="st-key-explore_"] button:hover {{ transform: translateY(-2px); background: rgba(0,123,167,.22); border-color: #63D2F2; }}
-    [class*="st-key-explore_"] button[data-testid="stBaseButton-primary"] {{ background: linear-gradient(120deg,#007BA7,#14566e); border-color: #FF2D95; box-shadow: inset 0 0 0 1px rgba(255,45,149,.22); }}
-    [data-testid="stMetric"] {{ background: #111820; border: 1px solid rgba(0,123,167,.4); padding: 1rem; border-radius: 16px; }}
+    .stButton > button:hover, .stFormSubmitButton > button:hover {{ background: var(--marigold); border-color: var(--deep-aubergine); color: var(--deep-aubergine); }}
+    [class*="st-key-explore_"] button {{ min-height: 68px; text-align: left; padding: .8rem 1rem; background: #F8FAFB; color: var(--deep-aubergine); border: 1px solid rgba(58,15,52,.2); border-radius: 14px; }}
+    [class*="st-key-explore_"] button:hover {{ transform: translateY(-2px); background: rgba(234,170,0,.18); border-color: var(--marigold); color: var(--deep-aubergine); }}
+    [class*="st-key-explore_"] button[data-testid="stBaseButton-primary"] {{ background: var(--deep-aubergine); color: white; border-color: var(--marigold); box-shadow: inset 0 0 0 1px rgba(234,170,0,.22); }}
+    [data-testid="stMetric"] {{ background: #F8FAFB; border: 1px solid rgba(58,15,52,.16); padding: 1rem; border-radius: 16px; }}
     [data-testid="stMetricLabel"] {{ color: var(--muted); }}
     [data-testid="stMetricValue"] {{ color: var(--soft-white); }}
-    .stTabs [data-baseweb="tab-list"] {{ gap: .45rem; border-bottom: 1px solid rgba(0,123,167,.35); }}
+    .stTabs [data-baseweb="tab-list"] {{ gap: .45rem; border-bottom: 1px solid rgba(58,15,52,.2); }}
     .stTabs [data-baseweb="tab"] {{ color: var(--muted); border-radius: 10px 10px 0 0; padding: .65rem 1rem; }}
-    .stTabs [aria-selected="true"] {{ color: var(--soft-white) !important; border-bottom-color: var(--neon-rose) !important; }}
+    .stTabs [aria-selected="true"] {{ color: var(--deep-aubergine) !important; border-bottom-color: var(--marigold) !important; }}
     div[data-baseweb="input"] > div, div[data-baseweb="select"] > div,
-    div[data-baseweb="textarea"] > div {{ background: #111820; border-color: #344450; }}
-    [data-testid="stDataFrame"] {{ border: 1px solid rgba(0,123,167,.38); border-radius: 12px; overflow: hidden; }}
+    div[data-baseweb="textarea"] > div {{ background: #FFFFFF; border-color: #AAB4BD; }}
+    input, textarea, [data-baseweb="select"] *, [data-baseweb="input"] * {{ color: var(--deep-aubergine); }}
+    [data-testid="stDataFrame"] {{ border: 1px solid rgba(58,15,52,.2); border-radius: 12px; overflow: hidden; }}
     [data-testid="stImage"] {{
         display: flex; justify-content: center; align-items: center;
-        background: #FFFFFF; border: 1px solid rgba(0,123,167,.4);
-        border-radius: 14px; padding: .5rem; box-shadow: 0 8px 24px rgba(0,0,0,.24);
+        background: #FFFFFF; border: 1px solid rgba(58,15,52,.18);
+        border-radius: 14px; padding: .5rem; box-shadow: 0 8px 24px rgba(58,15,52,.12);
     }}
     [data-testid="stImage"] img {{ object-fit: contain; }}
-    .login-card {{ background: #111820; border: 1px solid rgba(0,123,167,.45); border-radius: 16px; padding: 1rem; }}
-    .welcome-panel {{ background: linear-gradient(135deg, #101820, #07151d); border: 1px solid rgba(0,123,167,.42); border-radius: 18px; padding: 1.5rem; min-height: 210px; }}
-    .welcome-panel h2 {{ color: var(--soft-white); margin: .2rem 0 .65rem; }}
-    .welcome-accent {{ color: var(--neon-rose); font-weight: 800; }}
-    .service-tile {{ background: #111820; border: 1px solid rgba(0,123,167,.38); border-radius: 14px; padding: 1rem; min-height: 112px; }}
-    [data-testid="stForm"] {{ background: #101820; border: 1px solid rgba(0,123,167,.32); border-radius: 16px; padding: 1.1rem; }}
-    [data-testid="stExpander"] {{ background: #101820; border: 1px solid rgba(0,123,167,.3); border-radius: 14px; }}
+    .login-card {{ background: #F8FAFB; border: 1px solid rgba(58,15,52,.18); border-radius: 16px; padding: 1rem; }}
+    .welcome-panel {{ background: linear-gradient(135deg, #F8FAFB, #DDE3E8); border: 1px solid rgba(58,15,52,.18); border-radius: 18px; padding: 1.5rem; min-height: 210px; }}
+    .welcome-panel h2 {{ color: var(--deep-aubergine); margin: .2rem 0 .65rem; }}
+    .welcome-accent {{ color: var(--deep-aubergine); font-weight: 800; }}
+    .service-tile {{ background: #F8FAFB; border: 1px solid rgba(58,15,52,.18); border-radius: 14px; padding: 1rem; min-height: 112px; }}
+    [data-testid="stForm"] {{ background: #F8FAFB; border: 1px solid rgba(58,15,52,.16); border-radius: 16px; padding: 1.1rem; }}
+    [data-testid="stExpander"] {{ background: #F8FAFB; border: 1px solid rgba(58,15,52,.18); border-radius: 14px; }}
     [data-testid="stTabs"] {{ margin-top: .6rem; }}
     </style>
     """,
@@ -186,23 +191,23 @@ def show_interactive_home():
           <meta name="viewport" content="width=device-width, initial-scale=1">
           <style>
             * { box-sizing: border-box; }
-            body { margin: 0; background: transparent; color: #f4f7fa; font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
-            .home { position: relative; overflow: hidden; padding: 26px; border: 1px solid rgba(0,123,167,.48); border-radius: 24px; background: radial-gradient(ellipse at 85% 0%, rgba(255,45,149,.16), transparent 36%), radial-gradient(ellipse at 10% 100%, rgba(0,123,167,.22), transparent 42%), linear-gradient(135deg,#111820,#080e13 72%); box-shadow: 0 18px 48px rgba(0,0,0,.25); }
+            body { margin: 0; background: transparent; color: #3A0F34; font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif; }
+            .home { position: relative; overflow: hidden; padding: 26px; border: 1px solid rgba(58,15,52,.2); border-radius: 24px; background: radial-gradient(ellipse at 85% 0%, rgba(234,170,0,.18), transparent 36%), radial-gradient(ellipse at 10% 100%, rgba(58,15,52,.1), transparent 42%), linear-gradient(135deg,#F8FAFB,#DDE3E8 72%); box-shadow: 0 18px 48px rgba(58,15,52,.12); }
             .topline { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; }
-            .pill { display:inline-flex; align-items:center; gap:8px; padding:7px 11px; border:1px solid rgba(99,210,242,.25); border-radius:999px; color:#a9e9fa; background:rgba(0,123,167,.12); font-size:11px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
-            .pulse { width:7px; height:7px; border-radius:50%; background:#39d7b0; box-shadow:0 0 0 0 rgba(57,215,176,.55); animation:pulse 1.8s infinite; }
-            #clock { color:#9aaab6; font-size:12px; }
+            .pill { display:inline-flex; align-items:center; gap:8px; padding:7px 11px; border:1px solid rgba(58,15,52,.24); border-radius:999px; color:#3A0F34; background:rgba(234,170,0,.2); font-size:11px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+            .pulse { width:7px; height:7px; border-radius:50%; background:#EAAA00; box-shadow:0 0 0 0 rgba(234,170,0,.55); animation:pulse 1.8s infinite; }
+            #clock { color:#59636B; font-size:12px; }
             .hero { display:grid; grid-template-columns:1.05fr .95fr; gap:24px; align-items:center; }
             h1 { max-width:620px; margin:0; font-size:clamp(30px,5vw,54px); line-height:1.02; letter-spacing:-.045em; }
-            h1 span { color:#65d6f4; }
-            .lead { max-width:600px; margin:14px 0 18px; color:#abb7c0; font-size:15px; line-height:1.65; }
-            .hint { color:#ff73b8; font-size:12px; font-weight:750; letter-spacing:.04em; }
+            h1 span { color:#3A0F34; }
+            .lead { max-width:600px; margin:14px 0 18px; color:#59636B; font-size:15px; line-height:1.65; }
+            .hint { color:#3A0F34; font-size:12px; font-weight:750; letter-spacing:.04em; }
             .visual { position:relative; min-height:190px; display:grid; place-items:center; }
-            .orbit { position:absolute; width:180px; height:180px; border:1px solid rgba(99,210,242,.23); border-radius:50%; animation:spin 22s linear infinite; }
-            .orbit:before,.orbit:after { content:""; position:absolute; width:10px; height:10px; border-radius:50%; background:#ff2d95; box-shadow:0 0 20px #ff2d95; }
-            .orbit:before { top:18px; left:27px; } .orbit:after { bottom:23px; right:22px; background:#63d2f2; box-shadow:0 0 20px #63d2f2; }
-            .core { width:122px; height:122px; display:grid; place-items:center; border:1px solid rgba(99,210,242,.45); border-radius:34px; background:linear-gradient(145deg,rgba(0,123,167,.35),rgba(255,45,149,.18)); box-shadow:0 0 55px rgba(0,123,167,.2); font-size:53px; transform:rotate(-5deg); }
-            @keyframes pulse { 70% { box-shadow:0 0 0 7px rgba(57,215,176,0); } 100% { box-shadow:0 0 0 0 rgba(57,215,176,0); } }
+            .orbit { position:absolute; width:180px; height:180px; border:1px solid rgba(58,15,52,.22); border-radius:50%; animation:spin 22s linear infinite; }
+            .orbit:before,.orbit:after { content:""; position:absolute; width:10px; height:10px; border-radius:50%; background:#EAAA00; box-shadow:0 0 20px rgba(234,170,0,.75); }
+            .orbit:before { top:18px; left:27px; } .orbit:after { bottom:23px; right:22px; background:#3A0F34; box-shadow:0 0 20px rgba(58,15,52,.35); }
+            .core { width:122px; height:122px; display:grid; place-items:center; border:1px solid rgba(58,15,52,.24); border-radius:34px; color:#EAAA00; background:linear-gradient(145deg,#3A0F34,#5A2854); box-shadow:0 0 55px rgba(58,15,52,.18); font-size:53px; transform:rotate(-5deg); }
+            @keyframes pulse { 70% { box-shadow:0 0 0 7px rgba(234,170,0,0); } 100% { box-shadow:0 0 0 0 rgba(234,170,0,0); } }
             @keyframes spin { to { transform:rotate(360deg); } }
             @media(max-width:700px) { .home{padding:18px}.hero{grid-template-columns:1fr;gap:2px}.visual{min-height:145px}.orbit{width:140px;height:140px}.core{width:96px;height:96px;font-size:42px} }
             @media(prefers-reduced-motion:reduce) { *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important} }
