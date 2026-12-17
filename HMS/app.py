@@ -416,6 +416,79 @@ if staff["role"] == "reception":
                         st.success(f"Patient registered: {patient_id}")
                         st.rerun()
 
+        with st.expander("✎ Correct patient information"):
+            editable_patients = list(db.patients.find({}, {"_id": 0, "patientId": 1, "name": 1}))
+            if not editable_patients:
+                st.info("Register a patient before editing their information.")
+            else:
+                edit_labels = {
+                    f"{patient.get('name', 'Patient')} ({patient['patientId']})": patient["patientId"]
+                    for patient in editable_patients
+                }
+                edit_label = st.selectbox("Select patient to correct", list(edit_labels), key="patient_edit_choice")
+                edit_patient = db.patients.find_one({"patientId": edit_labels[edit_label]}, {"_id": 0})
+                current_address = edit_patient.get("address") or {}
+                area_options = [
+                    "Vijayanagar", "Hebbal", "Kuvempunagar", "Saraswathipuram", "Gokulam",
+                    "Jayalakshmipuram", "Nazarbad", "Bogadi", "VV Mohalla", "Bannimantap",
+                    "NR Mohalla", "RS Naidu Nagar", "Dattagalli", "Satagalli",
+                ]
+                current_area = str(current_address.get("area") or "Bannimantap")
+                if current_area not in area_options:
+                    area_options.insert(0, current_area)
+                gender_options = ["Female", "Male", "Other"]
+                current_gender = str(edit_patient.get("gender") or "Other")
+                if current_gender not in gender_options:
+                    gender_options.append(current_gender)
+                blood_options = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
+                current_blood = str(edit_patient.get("bloodGroup") or "O+")
+                if current_blood not in blood_options:
+                    blood_options.append(current_blood)
+                try:
+                    current_age = max(0, min(120, int(edit_patient.get("age", 25))))
+                except (TypeError, ValueError):
+                    current_age = 25
+
+                with st.form("patient_edit_form"):
+                    corrected_name = st.text_input("Full name", value=str(edit_patient.get("name") or ""))
+                    edit_col1, edit_col2 = st.columns(2)
+                    corrected_age = edit_col1.number_input("Age", min_value=0, max_value=120, value=current_age)
+                    corrected_gender = edit_col2.selectbox("Gender", gender_options, index=gender_options.index(current_gender))
+                    corrected_phone = st.text_input("Phone number", value=str(edit_patient.get("phone") or ""))
+                    edit_col3, edit_col4 = st.columns(2)
+                    corrected_area = edit_col3.selectbox("Mysuru area", area_options, index=area_options.index(current_area))
+                    corrected_pin = edit_col4.text_input("Pincode", value=str(current_address.get("pinCode") or current_address.get("pincode") or ""), max_chars=6)
+                    corrected_blood = st.selectbox("Blood group", blood_options, index=blood_options.index(current_blood))
+                    save_correction = st.form_submit_button("Save corrected patient information")
+                    if save_correction:
+                        pin = corrected_pin.strip()
+                        if not corrected_name.strip() or not corrected_phone.strip():
+                            st.error("Patient name and phone number are required.")
+                        elif pin and (len(pin) != 6 or not pin.isdigit()):
+                            st.error("Enter a valid six-digit pincode, or leave it empty.")
+                        else:
+                            db.patients.update_one(
+                                {"patientId": edit_patient["patientId"]},
+                                {
+                                    "$set": {
+                                        "name": corrected_name.strip(),
+                                        "age": int(corrected_age),
+                                        "gender": corrected_gender,
+                                        "phone": corrected_phone.strip(),
+                                        "address.area": corrected_area,
+                                        "address.city": current_address.get("city", "Mysuru"),
+                                        "address.state": current_address.get("state", "Karnataka"),
+                                        "address.pinCode": pin,
+                                        "bloodGroup": corrected_blood,
+                                        "updatedAt": datetime.now(timezone.utc).isoformat(),
+                                        "updatedBy": staff["username"],
+                                    },
+                                    "$unset": {"pincode": "", "pinCode": "", "address.pincode": ""},
+                                },
+                            )
+                            st.success(f"Patient {edit_patient['patientId']} was updated.")
+                            st.rerun()
+
     with appointments_tab:
         st.markdown("#### Appointment desk")
         all_patients = list(db.patients.find({}, {"_id": 0, "patientId": 1, "name": 1}))
