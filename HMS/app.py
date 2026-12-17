@@ -448,12 +448,16 @@ if staff["role"] == "reception":
 
         with st.expander("＋ Book an appointment"):
             patients = list(db.patients.find({}, {"_id": 0, "patientId": 1, "name": 1}))
-            doctors = list(db.doctors.find({}, {"_id": 0, "doctorId": 1, "name": 1, "specialty": 1}))
+            doctors = list(db.doctors.find({}, {"_id": 0, "doctorId": 1, "name": 1, "specialty": 1, "availableDays": 1}))
             if not patients or not doctors:
                 st.warning("Add at least one patient and one doctor before booking.")
             else:
                 patient_labels = {f"{p['name']} ({p['patientId']})": p["patientId"] for p in patients}
-                doctor_labels = {f"{d['name']} · {d['specialty']}": d["doctorId"] for d in doctors}
+                doctor_labels = {
+                    f"{d['name']} · {d['specialty']} · {', '.join(day[:3] for day in d.get('availableDays', [])) or 'days not specified'}": d["doctorId"]
+                    for d in doctors
+                }
+                doctor_days = {d["doctorId"]: d.get("availableDays", []) for d in doctors}
                 with st.form("appointment_form", clear_on_submit=True):
                     c1, c2 = st.columns(2)
                     patient_label = c1.selectbox("Patient", list(patient_labels))
@@ -465,28 +469,33 @@ if staff["role"] == "reception":
                     submitted = st.form_submit_button("Book appointment")
                     if submitted:
                         doctor_id_selected = doctor_labels[doctor_label]
+                        selected_weekday = appointment_date.strftime("%A")
+                        available_days = doctor_days[doctor_id_selected]
                         appointment_time_text = appointment_time.strftime("%H:%M")
-                        collision = db.appointments.find_one({
-                            "doctorId": doctor_id_selected,
-                            "date": appointment_date.isoformat(),
-                            "time": appointment_time_text,
-                            "status": {"$ne": "Cancelled"},
-                        }, {"_id": 0, "appointmentId": 1})
-                        if collision:
-                            st.error("That doctor already has an active appointment at this date and time. Choose another slot.")
+                        if available_days and selected_weekday not in available_days:
+                            st.error(f"This doctor is not available on {selected_weekday}. Choose one of their listed days.")
                         else:
-                            appointment_id = f"APTU{uuid4().hex[:8].upper()}"
-                            db.appointments.insert_one({
-                                "appointmentId": appointment_id,
-                                "patientId": patient_labels[patient_label],
+                            collision = db.appointments.find_one({
                                 "doctorId": doctor_id_selected,
                                 "date": appointment_date.isoformat(),
                                 "time": appointment_time_text,
-                                "status": "Scheduled",
-                                "reason": reason.strip() or "General consultation",
-                            })
-                            st.success(f"Appointment booked: {appointment_id}")
-                            st.rerun()
+                                "status": {"$ne": "Cancelled"},
+                            }, {"_id": 0, "appointmentId": 1})
+                            if collision:
+                                st.error("That doctor already has an active appointment at this date and time. Choose another slot.")
+                            else:
+                                appointment_id = f"APTU{uuid4().hex[:8].upper()}"
+                                db.appointments.insert_one({
+                                    "appointmentId": appointment_id,
+                                    "patientId": patient_labels[patient_label],
+                                    "doctorId": doctor_id_selected,
+                                    "date": appointment_date.isoformat(),
+                                    "time": appointment_time_text,
+                                    "status": "Scheduled",
+                                    "reason": reason.strip() or "General consultation",
+                                })
+                                st.success(f"Appointment booked: {appointment_id}")
+                                st.rerun()
 
         appointment_ids = db.appointments.distinct("appointmentId")
         if appointment_ids:
