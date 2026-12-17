@@ -17,9 +17,9 @@ client = MongoClient(mongo_uri, serverSelectionTimeoutMS=10000)
 db = client["HMS"]
 
 first_names = [
-    "Aarav", "Ananya", "Vihaan", "Diya", "Ishaan", "Saanvi", "Aditya", "Meera",
-    "Rohan", "Kavya", "Arjun", "Nisha", "Kiran", "Pooja", "Rahul", "Sneha",
-    "Manoj", "Asha", "Vikram", "Lakshmi",
+    "Chetan", "Shravani", "Asif", "Rekha", "Channappa", "Ganavi", "Mallu", "Deepa",
+    "Mantu", "Paru", "Shiva", "Pinki", "Suraj", "Kanvi", "Akshay", "Laxmi",
+    "Manoj", "Shweta", "Vikram", "Souju",
 ]
 areas = [
     "Vijayanagar", "Hebbal", "Kuvempunagar", "Saraswathipuram", "Gokulam",
@@ -75,12 +75,18 @@ for i in range(20):
     })
 
 for i in range(10):
+    # The General Medicine doctor is available six days each week (Monday to Saturday).
+    available_days = (
+        ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+        if i == 1
+        else (["Monday", "Wednesday", "Friday"] if i % 2 == 0 else ["Tuesday", "Thursday", "Saturday"])
+    )
     doctors.append({
         "doctorId": f"DOC{i + 1:04d}",
         "name": f"Dr. {first_names[(i + 5) % len(first_names)]} {['Rao', 'Shetty', 'Kumar', 'Murthy'][i % 4]}",
         "specialty": specialties[i % len(specialties)],
         "phone": f"910000{1000 + i:04d}",
-        "availableDays": ["Monday", "Wednesday", "Friday"] if i % 2 == 0 else ["Tuesday", "Thursday", "Saturday"],
+        "availableDays": available_days,
     })
 
 collections = {
