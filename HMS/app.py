@@ -1,5 +1,6 @@
 """Kanti Hospital staff portal: Streamlit + MongoDB."""
 
+import calendar
 from datetime import date, datetime, timedelta, timezone
 import hashlib
 import hmac
@@ -58,6 +59,9 @@ st.markdown(
     [class*="st-key-explore_"] button[data-testid="stBaseButton-primary"] * {{ color: #FFFFFF !important; }}
     [class*="st-key-explore_"] button:not([data-testid="stBaseButton-primary"]):hover,
     [class*="st-key-explore_"] button:not([data-testid="stBaseButton-primary"]):hover * {{ color: var(--deep-aubergine) !important; }}
+    [class*="st-key-booking_day_"] button {{ min-height: 42px; padding: 0; border-radius: 9px; }}
+    [class*="st-key-booking_day_"] button:disabled {{ background: #C5CDD4 !important; color: #69747D !important; border-color: #B7C0C8 !important; opacity: .78 !important; cursor: not-allowed !important; }}
+    [class*="st-key-booking_day_"] button[data-testid="stBaseButton-primary"] {{ background: var(--deep-aubergine) !important; color: #FFFFFF !important; border-color: var(--marigold) !important; }}
     .home-service-detail {{ padding: 1rem 1.1rem; background: #F8FAFB; color: #3A0F34; border: 1px solid rgba(58,15,52,.18); border-left: 4px solid #EAAA00; border-radius: 12px; line-height: 1.55; }}
     .stButton > button:hover, .stFormSubmitButton > button:hover {{ background: var(--marigold); border-color: var(--deep-aubergine); color: var(--deep-aubergine); }}
     .stButton > button:hover *, .stFormSubmitButton > button:hover *,
@@ -458,23 +462,74 @@ if staff["role"] == "reception":
                     for d in doctors
                 }
                 doctor_days = {d["doctorId"]: d.get("availableDays", []) for d in doctors}
-                with st.form("appointment_form", clear_on_submit=True):
-                    c1, c2 = st.columns(2)
-                    patient_label = c1.selectbox("Patient", list(patient_labels))
-                    doctor_label = c2.selectbox("Doctor", list(doctor_labels))
-                    c3, c4 = st.columns(2)
-                    appointment_date = c3.date_input("Date", value=date.today(), min_value=date.today())
-                    appointment_time = c4.time_input("Time")
-                    reason = st.text_input("Reason for visit")
-                    submitted = st.form_submit_button("Book appointment")
-                    if submitted:
-                        doctor_id_selected = doctor_labels[doctor_label]
-                        selected_weekday = appointment_date.strftime("%A")
-                        available_days = doctor_days[doctor_id_selected]
-                        appointment_time_text = appointment_time.strftime("%H:%M")
-                        if available_days and selected_weekday not in available_days:
-                            st.error(f"This doctor is not available on {selected_weekday}. Choose one of their listed days.")
-                        else:
+                doctor_label = st.selectbox("Choose a doctor", list(doctor_labels), key="booking_doctor_choice")
+                doctor_id_selected = doctor_labels[doctor_label]
+                available_days = doctor_days[doctor_id_selected] or [
+                    "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"
+                ]
+
+                # Reset the selected date when staff switch doctors so an old date
+                # cannot remain selected when that date is unavailable for the new doctor.
+                if st.session_state.get("calendar_doctor_id") != doctor_id_selected:
+                    st.session_state.calendar_doctor_id = doctor_id_selected
+                    st.session_state.booking_selected_date = None
+                    st.session_state.booking_calendar_month = date.today().replace(day=1)
+
+                if "booking_calendar_month" not in st.session_state:
+                    st.session_state.booking_calendar_month = date.today().replace(day=1)
+
+                st.caption("Doctor availability: " + ", ".join(available_days))
+                month_start = st.session_state.booking_calendar_month
+                previous_month, month_title, next_month = st.columns([1, 3, 1])
+                previous_disabled = month_start.year == date.today().year and month_start.month == date.today().month
+                if previous_month.button("‹", key="booking_previous_month", disabled=previous_disabled, use_container_width=True):
+                    if month_start.month == 1:
+                        st.session_state.booking_calendar_month = date(month_start.year - 1, 12, 1)
+                    else:
+                        st.session_state.booking_calendar_month = date(month_start.year, month_start.month - 1, 1)
+                    st.rerun()
+                month_title.markdown(f"<div style='text-align:center;padding:.55rem;font-weight:800;color:#3A0F34'>{month_start.strftime('%B %Y')}</div>", unsafe_allow_html=True)
+                if next_month.button("›", key="booking_next_month", use_container_width=True):
+                    if month_start.month == 12:
+                        st.session_state.booking_calendar_month = date(month_start.year + 1, 1, 1)
+                    else:
+                        st.session_state.booking_calendar_month = date(month_start.year, month_start.month + 1, 1)
+                    st.rerun()
+
+                weekday_columns = st.columns(7)
+                for column, weekday in zip(weekday_columns, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]):
+                    column.markdown(f"<div style='text-align:center;font-size:.8rem;font-weight:700;color:#59636B'>{weekday}</div>", unsafe_allow_html=True)
+
+                for week_index, week in enumerate(calendar.monthcalendar(month_start.year, month_start.month)):
+                    day_columns = st.columns(7)
+                    for weekday_index, day_number in enumerate(week):
+                        if not day_number:
+                            day_columns[weekday_index].markdown("&nbsp;")
+                            continue
+                        calendar_date = date(month_start.year, month_start.month, day_number)
+                        weekday_name = calendar_date.strftime("%A")
+                        date_available = calendar_date >= date.today() and weekday_name in available_days
+                        is_selected = st.session_state.get("booking_selected_date") == calendar_date
+                        if day_columns[weekday_index].button(
+                            str(day_number),
+                            key=f"booking_day_{month_start:%Y%m}_{week_index}_{weekday_index}",
+                            disabled=not date_available,
+                            type="primary" if is_selected else "secondary",
+                            use_container_width=True,
+                        ):
+                            st.session_state.booking_selected_date = calendar_date
+                            st.rerun()
+
+                appointment_date = st.session_state.get("booking_selected_date")
+                if appointment_date:
+                    st.success(f"Selected date: {appointment_date.strftime('%A, %d %B %Y')}")
+                    with st.form("appointment_form", clear_on_submit=True):
+                        patient_label = st.selectbox("Patient", list(patient_labels))
+                        appointment_time = st.time_input("Time")
+                        reason = st.text_input("Reason for visit")
+                        submitted = st.form_submit_button("Book appointment")
+                        if submitted:
+                            appointment_time_text = appointment_time.strftime("%H:%M")
                             collision = db.appointments.find_one({
                                 "doctorId": doctor_id_selected,
                                 "date": appointment_date.isoformat(),
@@ -495,7 +550,10 @@ if staff["role"] == "reception":
                                     "reason": reason.strip() or "General consultation",
                                 })
                                 st.success(f"Appointment booked: {appointment_id}")
+                                st.session_state.booking_selected_date = None
                                 st.rerun()
+                else:
+                    st.caption("Choose an available date. Grey dates are unavailable for this doctor or have already passed.")
 
         appointment_ids = db.appointments.distinct("appointmentId")
         if appointment_ids:
