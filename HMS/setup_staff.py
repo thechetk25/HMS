@@ -36,6 +36,10 @@ def create_account(users, doctors, role):
     if not username:
         print("Skipped: username cannot be empty.")
         return
+    name = input(f"{role.title()} staff member's display name: ").strip()
+    if not name:
+        print("Skipped: display name cannot be empty.")
+        return
 
     doctor_id = None
     if role == "doctor":
@@ -61,6 +65,7 @@ def create_account(users, doctors, role):
     password_hash = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, ITERATIONS).hex()
     account = {
         "username": username,
+        "name": name,
         "role": role,
         "salt": salt.hex(),
         "passwordHash": password_hash,
