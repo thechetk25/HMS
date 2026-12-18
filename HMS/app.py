@@ -168,6 +168,7 @@ def attempt_login(username, password, role):
     if record and password_matches(password, record):
         st.session_state.staff_user = {
             "username": record["username"],
+            "name": record.get("name", ""),
             "role": record["role"],
             "doctorId": record.get("doctorId"),
         }
@@ -388,12 +389,36 @@ if "staff_user" not in st.session_state:
 
 
 staff = st.session_state.staff_user
+display_name = str(staff.get("name") or "").strip()
+if not display_name and staff.get("doctorId"):
+    linked_doctor = db.doctors.find_one({"doctorId": staff["doctorId"]}, {"_id": 0, "name": 1})
+    display_name = (linked_doctor or {}).get("name", "")
+if not display_name:
+    display_name = {"reception": "Reception Staff", "pharmacy": "Pharmacy Staff", "doctor": "Doctor"}.get(staff["role"], "Staff Member")
+
 with st.sidebar:
     st.markdown("## Kanti Hospital")
     st.caption("Kanti Nagar · Bannimantap · Mysuru 570015")
     st.divider()
-    st.write(f"Signed in as **{staff['username']}**")
+    st.markdown(f"**Name:** {display_name}")
+    st.caption(f"Username: {staff['username']}")
     st.caption({"doctor": "Doctor", "reception": "Reception", "pharmacy": "Pharmacy"}.get(staff["role"], "Staff"))
+    show_pending_success("profile")
+    with st.expander("Set or edit display name"):
+        with st.form("staff_display_name_form"):
+            updated_display_name = st.text_input("Name", value=staff.get("name", "") or (display_name if staff["role"] == "doctor" else ""))
+            save_display_name = st.form_submit_button("Save name", use_container_width=True)
+            if save_display_name:
+                if not updated_display_name.strip():
+                    st.error("Enter a name to display.")
+                else:
+                    db.staff_users.update_one(
+                        {"username": staff["username"], "role": staff["role"]},
+                        {"$set": {"name": updated_display_name.strip()}},
+                    )
+                    st.session_state.staff_user["name"] = updated_display_name.strip()
+                    queue_success("Display name saved.", "profile")
+                    st.rerun()
     if st.button("Log out", use_container_width=True):
         del st.session_state.staff_user
         st.rerun()
