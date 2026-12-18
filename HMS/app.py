@@ -213,6 +213,20 @@ def show_pending_success(section):
     if pending and pending.get("section") == section:
         st.session_state.pop("pending_success_message", None)
         st.success(pending["message"])
+        components.html(
+            """
+            <script>
+              try {
+                window.parent.scrollTo({ top: 0, behavior: "smooth" });
+                window.parent.document.documentElement.scrollTo({ top: 0, behavior: "smooth" });
+              } catch (error) {
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }
+            </script>
+            """,
+            height=0,
+            scrolling=False,
+        )
 
 
 def show_interactive_home():
