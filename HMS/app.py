@@ -203,6 +203,17 @@ def page_header(eyebrow, title, description):
     st.caption(description)
 
 
+def queue_success(message):
+    """Keep an action confirmation visible across Streamlit's rerun."""
+    st.session_state.pending_success_message = message
+
+
+def show_pending_success():
+    message = st.session_state.pop("pending_success_message", None)
+    if message:
+        st.success(message)
+
+
 def show_interactive_home():
     """Small HTML/CSS/JS landing experience; staff workflows remain native Streamlit/Python."""
     components.html(
@@ -328,6 +339,7 @@ def render_patient_history(patient_id, doctor_id=None):
 
 show_brand()
 st.caption("Hospital Management System · Fictional academic demonstration data")
+show_pending_success()
 
 if "staff_user" not in st.session_state:
     show_interactive_home()
@@ -420,7 +432,7 @@ if staff["role"] == "reception":
                             "address": {"area": area, "city": "Mysuru", "state": "Karnataka", "pinCode": pin_code.strip()},
                             "bloodGroup": blood_group,
                         })
-                        st.success(f"Patient registered: {patient_id}")
+                        queue_success(f"Patient registered successfully. Patient ID: {patient_id}")
                         st.rerun()
 
         with st.expander("✎ Correct patient information"):
@@ -493,7 +505,7 @@ if staff["role"] == "reception":
                                     "$unset": {"pincode": "", "pinCode": "", "address.pincode": ""},
                                 },
                             )
-                            st.success(f"Patient {edit_patient['patientId']} was updated.")
+                            queue_success(f"Patient information updated successfully for ID: {edit_patient['patientId']}.")
                             st.rerun()
 
     with appointments_tab:
@@ -608,11 +620,20 @@ if staff["role"] == "reception":
                     with st.form("appointment_form", clear_on_submit=True):
                         form_patient, form_time = st.columns([1.5, 1])
                         patient_label = form_patient.selectbox("Patient", list(patient_labels))
-                        appointment_time = form_time.time_input("Time")
+                        time_slots = [
+                            f"{hour:02d}:{minute:02d}"
+                            for hour in range(9, 17)
+                            for minute in (0, 30)
+                        ] + ["17:00"]
+                        appointment_time_text = form_time.selectbox(
+                            "Appointment time",
+                            time_slots,
+                            format_func=lambda value: datetime.strptime(value, "%H:%M").strftime("%I:%M %p"),
+                        )
                         reason = st.text_input("Reason for visit")
+                        st.caption("Choose a half-hour slot between 9:00 AM and 5:00 PM.")
                         submitted = st.form_submit_button("Book appointment")
                         if submitted:
-                            appointment_time_text = appointment_time.strftime("%H:%M")
                             collision = db.appointments.find_one({
                                 "doctorId": doctor_id_selected,
                                 "date": appointment_date.isoformat(),
@@ -632,7 +653,7 @@ if staff["role"] == "reception":
                                     "status": "Scheduled",
                                     "reason": reason.strip() or "General consultation",
                                 })
-                                st.success(f"Appointment booked: {appointment_id}")
+                                queue_success(f"Appointment booked successfully. Appointment ID: {appointment_id}")
                                 st.session_state.booking_selected_date = None
                                 st.rerun()
                 else:
@@ -646,7 +667,7 @@ if staff["role"] == "reception":
             new_status = c2.selectbox("Status", ["Scheduled", "Completed", "Cancelled"], key="reception_status")
             if c3.button("Save status", use_container_width=True):
                 db.appointments.update_one({"appointmentId": selected_appointment}, {"$set": {"status": new_status}})
-                st.success("Appointment status updated.")
+                queue_success(f"Appointment {selected_appointment} status updated to {new_status}.")
                 st.rerun()
 
     with doctors_tab:
@@ -742,7 +763,7 @@ elif staff["role"] == "doctor":
                     {"appointmentId": selected_appointment, "doctorId": doctor_id},
                     {"$set": {"status": new_status}},
                 )
-                st.success("Visit status updated.")
+                queue_success(f"Appointment {selected_appointment} status updated to {new_status}.")
                 st.rerun()
 
     with my_patients_tab:
@@ -823,7 +844,7 @@ elif staff["role"] == "doctor":
                                 "medicines": medicines,
                                 "notes": notes.strip(),
                             })
-                            st.success(f"Prescription saved: {prescription_id}")
+                            queue_success(f"Prescription saved successfully. Prescription ID: {prescription_id}")
                             st.rerun()
 
 elif staff["role"] == "pharmacy":
@@ -886,7 +907,7 @@ elif staff["role"] == "pharmacy":
                     {"prescriptionId": selected["prescriptionId"]},
                     {"$set": update_fields},
                 )
-                st.success("Prescription dispensing status updated.")
+                queue_success(f"Prescription {selected['prescriptionId']} updated to {dispensing_status}.")
                 st.rerun()
 
 else:
