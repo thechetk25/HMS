@@ -59,9 +59,16 @@ st.markdown(
     [class*="st-key-explore_"] button[data-testid="stBaseButton-primary"] * {{ color: #FFFFFF !important; }}
     [class*="st-key-explore_"] button:not([data-testid="stBaseButton-primary"]):hover,
     [class*="st-key-explore_"] button:not([data-testid="stBaseButton-primary"]):hover * {{ color: var(--deep-aubergine) !important; }}
-    [class*="st-key-booking_day_"] button {{ min-height: 42px; padding: 0; border-radius: 9px; }}
+    [class*="st-key-booking_day_"] button {{ display: block; width: 40px; max-width: 100%; min-height: 34px; margin: 0 auto; padding: 0; border-radius: 8px; font-size: .9rem; }}
+    [class*="st-key-booking_day_"] button:not(:disabled):not([data-testid="stBaseButton-primary"]),
+    [class*="st-key-booking_day_"] button:not(:disabled):not([data-testid="stBaseButton-primary"]) * {{ background: #F8FAFB !important; color: var(--deep-aubergine) !important; border-color: rgba(58,15,52,.18) !important; }}
+    [class*="st-key-booking_day_"] button:not(:disabled):not([data-testid="stBaseButton-primary"]):hover,
+    [class*="st-key-booking_day_"] button:not(:disabled):not([data-testid="stBaseButton-primary"]):hover * {{ background: rgba(234,170,0,.2) !important; color: var(--deep-aubergine) !important; border-color: var(--marigold) !important; }}
     [class*="st-key-booking_day_"] button:disabled {{ background: #C5CDD4 !important; color: #69747D !important; border-color: #B7C0C8 !important; opacity: .78 !important; cursor: not-allowed !important; }}
-    [class*="st-key-booking_day_"] button[data-testid="stBaseButton-primary"] {{ background: var(--deep-aubergine) !important; color: #FFFFFF !important; border-color: var(--marigold) !important; }}
+    [class*="st-key-booking_day_"] button:disabled * {{ color: #69747D !important; }}
+    [class*="st-key-booking_day_"] button[data-testid="stBaseButton-primary"],
+    [class*="st-key-booking_day_"] button[data-testid="stBaseButton-primary"] * {{ background: var(--deep-aubergine) !important; color: #FFFFFF !important; border-color: var(--marigold) !important; }}
+    .booking-date-chip {{ margin: .55rem 0 .8rem; padding: .55rem .8rem; color: #3A0F34; background: #F8FAFB; border: 1px solid rgba(58,15,52,.16); border-left: 3px solid #EAAA00; border-radius: 9px; font-weight: 700; }}
     .home-service-detail {{ padding: 1rem 1.1rem; background: #F8FAFB; color: #3A0F34; border: 1px solid rgba(58,15,52,.18); border-left: 4px solid #EAAA00; border-radius: 12px; line-height: 1.55; }}
     .stButton > button:hover, .stFormSubmitButton > button:hover {{ background: var(--marigold); border-color: var(--deep-aubergine); color: var(--deep-aubergine); }}
     .stButton > button:hover *, .stFormSubmitButton > button:hover *,
@@ -551,54 +558,57 @@ if staff["role"] == "reception":
                 if "booking_calendar_month" not in st.session_state:
                     st.session_state.booking_calendar_month = date.today().replace(day=1)
 
-                st.caption("Doctor availability: " + ", ".join(available_days))
-                month_start = st.session_state.booking_calendar_month
-                previous_month, month_title, next_month = st.columns([1, 3, 1])
-                previous_disabled = month_start.year == date.today().year and month_start.month == date.today().month
-                if previous_month.button("‹", key="booking_previous_month", disabled=previous_disabled, use_container_width=True):
-                    if month_start.month == 1:
-                        st.session_state.booking_calendar_month = date(month_start.year - 1, 12, 1)
-                    else:
-                        st.session_state.booking_calendar_month = date(month_start.year, month_start.month - 1, 1)
-                    st.rerun()
-                month_title.markdown(f"<div style='text-align:center;padding:.55rem;font-weight:800;color:#3A0F34'>{month_start.strftime('%B %Y')}</div>", unsafe_allow_html=True)
-                if next_month.button("›", key="booking_next_month", use_container_width=True):
-                    if month_start.month == 12:
-                        st.session_state.booking_calendar_month = date(month_start.year + 1, 1, 1)
-                    else:
-                        st.session_state.booking_calendar_month = date(month_start.year, month_start.month + 1, 1)
-                    st.rerun()
+                st.caption("Available: " + ", ".join(day[:3] for day in available_days))
+                calendar_left, calendar_center, calendar_right = st.columns([1, 1.8, 1])
+                with calendar_center:
+                    month_start = st.session_state.booking_calendar_month
+                    previous_month, month_title, next_month = st.columns([1, 3, 1])
+                    previous_disabled = month_start.year == date.today().year and month_start.month == date.today().month
+                    if previous_month.button("‹", key="booking_previous_month", disabled=previous_disabled, use_container_width=True):
+                        if month_start.month == 1:
+                            st.session_state.booking_calendar_month = date(month_start.year - 1, 12, 1)
+                        else:
+                            st.session_state.booking_calendar_month = date(month_start.year, month_start.month - 1, 1)
+                        st.rerun()
+                    month_title.markdown(f"<div style='text-align:center;padding:.4rem;font-weight:800;color:#3A0F34'>{month_start.strftime('%B %Y')}</div>", unsafe_allow_html=True)
+                    if next_month.button("›", key="booking_next_month", use_container_width=True):
+                        if month_start.month == 12:
+                            st.session_state.booking_calendar_month = date(month_start.year + 1, 1, 1)
+                        else:
+                            st.session_state.booking_calendar_month = date(month_start.year, month_start.month + 1, 1)
+                        st.rerun()
 
-                weekday_columns = st.columns(7)
-                for column, weekday in zip(weekday_columns, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]):
-                    column.markdown(f"<div style='text-align:center;font-size:.8rem;font-weight:700;color:#59636B'>{weekday}</div>", unsafe_allow_html=True)
+                    weekday_columns = st.columns(7)
+                    for column, weekday in zip(weekday_columns, ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]):
+                        column.markdown(f"<div style='text-align:center;font-size:.65rem;font-weight:700;color:#59636B'>{weekday}</div>", unsafe_allow_html=True)
 
-                for week_index, week in enumerate(calendar.monthcalendar(month_start.year, month_start.month)):
-                    day_columns = st.columns(7)
-                    for weekday_index, day_number in enumerate(week):
-                        if not day_number:
-                            day_columns[weekday_index].markdown("&nbsp;")
-                            continue
-                        calendar_date = date(month_start.year, month_start.month, day_number)
-                        weekday_name = calendar_date.strftime("%A")
-                        date_available = calendar_date >= date.today() and weekday_name in available_days
-                        is_selected = st.session_state.get("booking_selected_date") == calendar_date
-                        if day_columns[weekday_index].button(
-                            str(day_number),
-                            key=f"booking_day_{month_start:%Y%m}_{week_index}_{weekday_index}",
-                            disabled=not date_available,
-                            type="primary" if is_selected else "secondary",
-                            use_container_width=True,
-                        ):
-                            st.session_state.booking_selected_date = calendar_date
-                            st.rerun()
+                    for week_index, week in enumerate(calendar.monthcalendar(month_start.year, month_start.month)):
+                        day_columns = st.columns(7)
+                        for weekday_index, day_number in enumerate(week):
+                            if not day_number:
+                                day_columns[weekday_index].markdown("&nbsp;")
+                                continue
+                            calendar_date = date(month_start.year, month_start.month, day_number)
+                            weekday_name = calendar_date.strftime("%A")
+                            date_available = calendar_date >= date.today() and weekday_name in available_days
+                            is_selected = st.session_state.get("booking_selected_date") == calendar_date
+                            if day_columns[weekday_index].button(
+                                str(day_number),
+                                key=f"booking_day_{month_start:%Y%m}_{week_index}_{weekday_index}",
+                                disabled=not date_available,
+                                type="primary" if is_selected else "secondary",
+                                use_container_width=True,
+                            ):
+                                st.session_state.booking_selected_date = calendar_date
+                                st.rerun()
 
                 appointment_date = st.session_state.get("booking_selected_date")
                 if appointment_date:
-                    st.success(f"Selected date: {appointment_date.strftime('%A, %d %B %Y')}")
+                    st.markdown(f'<div class="booking-date-chip">Selected: {appointment_date.strftime("%a, %d %b %Y")}</div>', unsafe_allow_html=True)
                     with st.form("appointment_form", clear_on_submit=True):
-                        patient_label = st.selectbox("Patient", list(patient_labels))
-                        appointment_time = st.time_input("Time")
+                        form_patient, form_time = st.columns([1.5, 1])
+                        patient_label = form_patient.selectbox("Patient", list(patient_labels))
+                        appointment_time = form_time.time_input("Time")
                         reason = st.text_input("Reason for visit")
                         submitted = st.form_submit_button("Book appointment")
                         if submitted:
