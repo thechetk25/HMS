@@ -130,22 +130,8 @@ except Exception:
     st.stop()
 
 
-def staff_display_name(staff):
-    name = str(staff.get("name") or "").strip()
-    if not name and staff.get("doctorId"):
-        doctor = db.doctors.find_one({"doctorId": staff["doctorId"]}, {"_id": 0, "name": 1})
-        name = (doctor or {}).get("name", "")
-    if not name:
-        name = {"reception": "Reception Staff", "pharmacy": "Pharmacy Staff", "doctor": "Doctor"}.get(staff["role"], "Staff Member")
-    return name
-
-
 def show_brand():
-    signed_in_staff = st.session_state.get("staff_user")
-    if signed_in_staff:
-        logo_col, details_col, profile_col = st.columns([0.14, 0.64, 0.22], vertical_alignment="center")
-    else:
-        logo_col, details_col = st.columns([0.16, 0.84], vertical_alignment="center")
+    logo_col, details_col = st.columns([0.16, 0.84], vertical_alignment="center")
     with logo_col:
         logo_path = os.path.join(os.path.dirname(__file__), "assets", "kanti-hospital-mark.png")
         st.image(logo_path, width=110, caption=None)
@@ -161,12 +147,6 @@ def show_brand():
             """,
             unsafe_allow_html=True,
         )
-    if signed_in_staff:
-        profile_col.markdown(f"**{staff_display_name(signed_in_staff)}**")
-        profile_col.caption(f"Username: {signed_in_staff['username']}")
-        profile_col.caption({"doctor": "Doctor", "reception": "Reception", "pharmacy": "Pharmacy"}.get(signed_in_staff["role"], "Staff"))
-
-
 def password_matches(password, staff_record):
     try:
         calculated = hashlib.pbkdf2_hmac(
@@ -186,7 +166,6 @@ def attempt_login(username, password, role):
     if record and password_matches(password, record):
         st.session_state.staff_user = {
             "username": record["username"],
-            "name": record.get("name", ""),
             "role": record["role"],
             "doctorId": record.get("doctorId"),
         }
@@ -411,6 +390,8 @@ with st.sidebar:
     st.markdown("## Kanti Hospital")
     st.caption("Kanti Nagar · Bannimantap · Mysuru 570015")
     st.divider()
+    st.write(f"Signed in as **{staff['username']}**")
+    st.caption({"doctor": "Doctor", "reception": "Reception", "pharmacy": "Pharmacy"}.get(staff["role"], "Staff"))
     if st.button("Log out", use_container_width=True):
         del st.session_state.staff_user
         st.rerun()
