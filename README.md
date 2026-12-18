@@ -15,6 +15,7 @@ Academic NoSQL project for Kanti Hospital, Kanti Nagar, Bannimantap, Mysuru, Kar
 - Prescriptions include a required clinical description and support up to 10 medicines.
 - Appointment booking blocks dates before today.
 - The General Medicine doctor is available Monday through Saturday. The booking calendar greys out past dates and weekdays when the selected doctor is unavailable.
+- Booking times are selected from half-hour slots between 9:00 AM and 5:00 PM, and successful registration, booking, and update actions show confirmation messages with record IDs where applicable.
 - Run `python setup_staff.py` and answer `y` or `n` for reception, doctor, and pharmacy in order. Skipping one role continues to the next. Passwords are entered without echo and stored as PBKDF2 hashes in MongoDB; credentials are not hard-coded.
 
 ## Run locally
