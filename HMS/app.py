@@ -203,15 +203,16 @@ def page_header(eyebrow, title, description):
     st.caption(description)
 
 
-def queue_success(message):
+def queue_success(message, section):
     """Keep an action confirmation visible across Streamlit's rerun."""
-    st.session_state.pending_success_message = message
+    st.session_state.pending_success_message = {"message": message, "section": section}
 
 
-def show_pending_success():
-    message = st.session_state.pop("pending_success_message", None)
-    if message:
-        st.success(message)
+def show_pending_success(section):
+    pending = st.session_state.get("pending_success_message")
+    if pending and pending.get("section") == section:
+        st.session_state.pop("pending_success_message", None)
+        st.success(pending["message"])
 
 
 def show_interactive_home():
@@ -339,7 +340,6 @@ def render_patient_history(patient_id, doctor_id=None):
 
 show_brand()
 st.caption("Hospital Management System · Fictional academic demonstration data")
-show_pending_success()
 
 if "staff_user" not in st.session_state:
     show_interactive_home()
@@ -393,11 +393,16 @@ if staff["role"] == "reception":
     metric2.metric("Appointments today", db.appointments.count_documents({"date": today_string}))
     metric3.metric("Doctors", db.doctors.count_documents({}))
 
-    patients_tab, appointments_tab, doctors_tab, history_tab, reports_tab = st.tabs(
-        ["Patients", "Appointments", "Doctors", "Visit History", "Reports"]
+    reception_section = st.radio(
+        "Reception workspace",
+        ["Patients", "Appointments", "Doctors", "Visit History", "Reports"],
+        horizontal=True,
+        key="reception_section",
+        label_visibility="collapsed",
     )
 
-    with patients_tab:
+    if reception_section == "Patients":
+        show_pending_success("patients")
         st.markdown("#### Patient directory")
         search = st.text_input("Search patients by name", key="reception_patient_search")
         query = {"name": {"$regex": search, "$options": "i"}} if search else {}
@@ -432,7 +437,7 @@ if staff["role"] == "reception":
                             "address": {"area": area, "city": "Mysuru", "state": "Karnataka", "pinCode": pin_code.strip()},
                             "bloodGroup": blood_group,
                         })
-                        queue_success(f"Patient registered successfully. Patient ID: {patient_id}")
+                        queue_success(f"Patient registered successfully. Patient ID: {patient_id}", "patients")
                         st.rerun()
 
         with st.expander("✎ Correct patient information"):
@@ -505,10 +510,11 @@ if staff["role"] == "reception":
                                     "$unset": {"pincode": "", "pinCode": "", "address.pincode": ""},
                                 },
                             )
-                            queue_success(f"Patient information updated successfully for ID: {edit_patient['patientId']}.")
+                            queue_success(f"Patient information updated successfully for ID: {edit_patient['patientId']}.", "patients")
                             st.rerun()
 
-    with appointments_tab:
+    if reception_section == "Appointments":
+        show_pending_success("appointments")
         st.markdown("#### Appointment desk")
         all_patients = list(db.patients.find({}, {"_id": 0, "patientId": 1, "name": 1}))
         all_doctors = list(db.doctors.find({}, {"_id": 0, "doctorId": 1, "name": 1, "specialty": 1}))
@@ -653,7 +659,7 @@ if staff["role"] == "reception":
                                     "status": "Scheduled",
                                     "reason": reason.strip() or "General consultation",
                                 })
-                                queue_success(f"Appointment booked successfully. Appointment ID: {appointment_id}")
+                                queue_success(f"Appointment booked successfully. Appointment ID: {appointment_id}", "appointments")
                                 st.session_state.booking_selected_date = None
                                 st.rerun()
                 else:
@@ -662,20 +668,20 @@ if staff["role"] == "reception":
         appointment_ids = db.appointments.distinct("appointmentId")
         if appointment_ids:
             st.markdown("#### Update appointment status")
-            c1, c2, c3 = st.columns([2, 1, 1])
+            c1, c2, c3 = st.columns([2, 1, 1], vertical_alignment="bottom")
             selected_appointment = c1.selectbox("Appointment ID", sorted(appointment_ids))
             new_status = c2.selectbox("Status", ["Scheduled", "Completed", "Cancelled"], key="reception_status")
             if c3.button("Save status", use_container_width=True):
                 db.appointments.update_one({"appointmentId": selected_appointment}, {"$set": {"status": new_status}})
-                queue_success(f"Appointment {selected_appointment} status updated to {new_status}.")
+                queue_success(f"Appointment {selected_appointment} status updated to {new_status}.", "appointments")
                 st.rerun()
 
-    with doctors_tab:
+    if reception_section == "Doctors":
         st.markdown("#### Medical team")
         specialty = st.selectbox("Filter by specialty", ["All"] + sorted(db.doctors.distinct("specialty")))
         show_collection("doctors", {"specialty": specialty} if specialty != "All" else {})
 
-    with history_tab:
+    if reception_section == "Visit History":
         st.markdown("#### Patient visit history")
         history_patients = list(db.patients.find({}, {"_id": 0, "patientId": 1, "name": 1}))
         if history_patients:
@@ -685,7 +691,7 @@ if staff["role"] == "reception":
         else:
             st.info("Register a patient to view visit history.")
 
-    with reports_tab:
+    if reception_section == "Reports":
         st.markdown("#### Hospital activity reports")
         report_col1, report_col2 = st.columns(2)
         with report_col1:
@@ -747,9 +753,16 @@ elif staff["role"] == "doctor":
     metric2.metric("My patients", len(patient_ids))
     metric3.metric("My prescriptions", db.prescriptions.count_documents({"doctorId": doctor_id}))
 
-    schedule_tab, my_patients_tab, history_tab, prescriptions_tab = st.tabs(["My Schedule", "My Patients", "Visit History", "Prescriptions"])
+    doctor_section = st.radio(
+        "Doctor workspace",
+        ["My Schedule", "My Patients", "Visit History", "Prescriptions"],
+        horizontal=True,
+        key="doctor_section",
+        label_visibility="collapsed",
+    )
 
-    with schedule_tab:
+    if doctor_section == "My Schedule":
+        show_pending_success("doctor_schedule")
         st.markdown("#### Assigned appointments")
         show_collection("appointments", {"doctorId": doctor_id}, limit=500)
         if my_appointments:
@@ -763,17 +776,17 @@ elif staff["role"] == "doctor":
                     {"appointmentId": selected_appointment, "doctorId": doctor_id},
                     {"$set": {"status": new_status}},
                 )
-                queue_success(f"Appointment {selected_appointment} status updated to {new_status}.")
+                queue_success(f"Appointment {selected_appointment} status updated to {new_status}.", "doctor_schedule")
                 st.rerun()
 
-    with my_patients_tab:
+    if doctor_section == "My Patients":
         st.markdown("#### Patients assigned to my appointments")
         if patient_ids:
             show_collection("patients", {"patientId": {"$in": patient_ids}})
         else:
             st.info("You have no assigned patients yet.")
 
-    with history_tab:
+    if doctor_section == "Visit History":
         st.markdown("#### Visit history for my patients")
         if patient_ids:
             patients = list(db.patients.find({"patientId": {"$in": patient_ids}}, {"_id": 0, "patientId": 1, "name": 1}))
@@ -783,7 +796,8 @@ elif staff["role"] == "doctor":
         else:
             st.info("You have no assigned patients yet.")
 
-    with prescriptions_tab:
+    if doctor_section == "Prescriptions":
+        show_pending_success("doctor_prescriptions")
         st.markdown("#### My prescriptions")
         show_collection("prescriptions", {"doctorId": doctor_id}, limit=500)
         eligible_appointments = [
@@ -844,10 +858,11 @@ elif staff["role"] == "doctor":
                                 "medicines": medicines,
                                 "notes": notes.strip(),
                             })
-                            queue_success(f"Prescription saved successfully. Prescription ID: {prescription_id}")
+                            queue_success(f"Prescription saved successfully. Prescription ID: {prescription_id}", "doctor_prescriptions")
                             st.rerun()
 
 elif staff["role"] == "pharmacy":
+    show_pending_success("pharmacy")
     page_header("Pharmacy portal", "Prescription queue", "Review doctors' prescriptions and record dispensing updates.")
     pending_query = {"$or": [{"status": "Pending"}, {"status": {"$exists": False}}]}
     metric1, metric2, metric3 = st.columns(3)
@@ -907,7 +922,7 @@ elif staff["role"] == "pharmacy":
                     {"prescriptionId": selected["prescriptionId"]},
                     {"$set": update_fields},
                 )
-                queue_success(f"Prescription {selected['prescriptionId']} updated to {dispensing_status}.")
+                queue_success(f"Prescription {selected['prescriptionId']} updated to {dispensing_status}.", "pharmacy")
                 st.rerun()
 
 else:
