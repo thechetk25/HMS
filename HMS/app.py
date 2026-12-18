@@ -68,6 +68,7 @@ st.markdown(
     [class*="st-key-booking_day_"] button:disabled * {{ color: #69747D !important; }}
     [class*="st-key-booking_day_"] button[data-testid="stBaseButton-primary"],
     [class*="st-key-booking_day_"] button[data-testid="stBaseButton-primary"] * {{ background: var(--deep-aubergine) !important; color: #FFFFFF !important; border-color: var(--marigold) !important; }}
+    .st-key-reception_save_status, .st-key-doctor_save_status {{ padding-top: 2rem; }}
     .booking-date-chip {{ margin: .55rem 0 .8rem; padding: .55rem .8rem; color: #3A0F34; background: #F8FAFB; border: 1px solid rgba(58,15,52,.16); border-left: 3px solid #EAAA00; border-radius: 9px; font-weight: 700; }}
     .home-service-detail {{ padding: 1rem 1.1rem; background: #F8FAFB; color: #3A0F34; border: 1px solid rgba(58,15,52,.18); border-left: 4px solid #EAAA00; border-radius: 12px; line-height: 1.55; }}
     .stButton > button:hover, .stFormSubmitButton > button:hover {{ background: var(--marigold); border-color: var(--deep-aubergine); color: var(--deep-aubergine); }}
@@ -680,10 +681,10 @@ if staff["role"] == "reception":
         appointment_ids = db.appointments.distinct("appointmentId")
         if appointment_ids:
             st.markdown("#### Update appointment status")
-            c1, c2, c3 = st.columns([2, 1, 1], vertical_alignment="bottom")
+            c1, c2, c3 = st.columns([2, 1, 1])
             selected_appointment = c1.selectbox("Appointment ID", sorted(appointment_ids))
             new_status = c2.selectbox("Status", ["Scheduled", "Completed", "Cancelled"], key="reception_status")
-            if c3.button("Save status", use_container_width=True):
+            if c3.button("Save status", use_container_width=True, key="reception_save_status"):
                 db.appointments.update_one({"appointmentId": selected_appointment}, {"$set": {"status": new_status}})
                 queue_success(f"Appointment {selected_appointment} status updated to {new_status}.", "appointments")
                 st.rerun()
