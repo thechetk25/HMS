@@ -5,6 +5,7 @@ Academic NoSQL project for Kanti Hospital, Kanti Nagar, Bannimantap, Mysuru, Kar
 ## Staff access
 
 - Reception can register patients, book appointments, update appointment status, and view the doctor directory.
+- The staff sidebar displays each user's name and username; staff can set or update their display name there.
 - Reception can correct a patient's name, age, gender, phone, address, pincode, or blood group; each correction records who updated it and when.
 - Reception can filter appointments by patient, doctor, date, and status; booking rejects a time slot already assigned to that doctor unless the earlier appointment was cancelled.
 - Reception reports use MongoDB aggregation pipelines to show appointment totals by status and day, busiest doctors, and pending prescriptions.
