@@ -130,8 +130,22 @@ except Exception:
     st.stop()
 
 
+def staff_display_name(staff):
+    name = str(staff.get("name") or "").strip()
+    if not name and staff.get("doctorId"):
+        doctor = db.doctors.find_one({"doctorId": staff["doctorId"]}, {"_id": 0, "name": 1})
+        name = (doctor or {}).get("name", "")
+    if not name:
+        name = {"reception": "Reception Staff", "pharmacy": "Pharmacy Staff", "doctor": "Doctor"}.get(staff["role"], "Staff Member")
+    return name
+
+
 def show_brand():
-    logo_col, details_col = st.columns([0.16, 0.84], vertical_alignment="center")
+    signed_in_staff = st.session_state.get("staff_user")
+    if signed_in_staff:
+        logo_col, details_col, profile_col = st.columns([0.14, 0.64, 0.22], vertical_alignment="center")
+    else:
+        logo_col, details_col = st.columns([0.16, 0.84], vertical_alignment="center")
     with logo_col:
         logo_path = os.path.join(os.path.dirname(__file__), "assets", "kanti-hospital-mark.png")
         st.image(logo_path, width=110, caption=None)
@@ -147,6 +161,10 @@ def show_brand():
             """,
             unsafe_allow_html=True,
         )
+    if signed_in_staff:
+        profile_col.markdown(f"**{staff_display_name(signed_in_staff)}**")
+        profile_col.caption(f"Username: {signed_in_staff['username']}")
+        profile_col.caption({"doctor": "Doctor", "reception": "Reception", "pharmacy": "Pharmacy"}.get(signed_in_staff["role"], "Staff"))
 
 
 def password_matches(password, staff_record):
@@ -389,36 +407,10 @@ if "staff_user" not in st.session_state:
 
 
 staff = st.session_state.staff_user
-display_name = str(staff.get("name") or "").strip()
-if not display_name and staff.get("doctorId"):
-    linked_doctor = db.doctors.find_one({"doctorId": staff["doctorId"]}, {"_id": 0, "name": 1})
-    display_name = (linked_doctor or {}).get("name", "")
-if not display_name:
-    display_name = {"reception": "Reception Staff", "pharmacy": "Pharmacy Staff", "doctor": "Doctor"}.get(staff["role"], "Staff Member")
-
 with st.sidebar:
     st.markdown("## Kanti Hospital")
     st.caption("Kanti Nagar · Bannimantap · Mysuru 570015")
     st.divider()
-    st.markdown(f"**Name:** {display_name}")
-    st.caption(f"Username: {staff['username']}")
-    st.caption({"doctor": "Doctor", "reception": "Reception", "pharmacy": "Pharmacy"}.get(staff["role"], "Staff"))
-    show_pending_success("profile")
-    with st.expander("Set or edit display name"):
-        with st.form("staff_display_name_form"):
-            updated_display_name = st.text_input("Name", value=staff.get("name", "") or (display_name if staff["role"] == "doctor" else ""))
-            save_display_name = st.form_submit_button("Save name", use_container_width=True)
-            if save_display_name:
-                if not updated_display_name.strip():
-                    st.error("Enter a name to display.")
-                else:
-                    db.staff_users.update_one(
-                        {"username": staff["username"], "role": staff["role"]},
-                        {"$set": {"name": updated_display_name.strip()}},
-                    )
-                    st.session_state.staff_user["name"] = updated_display_name.strip()
-                    queue_success("Display name saved.", "profile")
-                    st.rerun()
     if st.button("Log out", use_container_width=True):
         del st.session_state.staff_user
         st.rerun()
